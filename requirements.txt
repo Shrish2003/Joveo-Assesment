@@ -1,0 +1,13 @@
+langgraph>=1.2,<2
+langchain>=1,<2
+langchain-core>=1,<2
+langchain-google-genai>=4,<5
+pydantic>=2
+pydantic-settings
+httpx
+tenacity
+python-dotenv
+streamlit
+pandas
+pytest
+respx
