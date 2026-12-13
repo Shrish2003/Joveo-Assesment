@@ -14,6 +14,7 @@ from talent_scout.graph.nodes.clarify import ask_clarification, assess_request
 from talent_scout.graph.nodes.fetch import fallback_search, fetch_agent
 from talent_scout.graph.nodes.plan import plan_search, review_plan
 from talent_scout.graph.nodes.process import broaden_search, process_postings
+from talent_scout.graph.nodes.write_brief import write_brief
 from talent_scout.graph.routing import (
     route_clarity,
     route_fetch,
@@ -133,6 +134,9 @@ def build_graph(
     def _extract(state: dict[str, Any]) -> dict[str, Any]:
         return extract_batch(state, llm=llm)
 
+    def _write_brief(state: ScoutState) -> dict[str, Any]:
+        return write_brief(state, llm=llm)
+
     builder = StateGraph(ScoutState)
     builder.add_node("assess_request", _assess)
     builder.add_node("ask_clarification", ask_clarification)
@@ -145,6 +149,7 @@ def build_graph(
     builder.add_node("broaden_search", broaden_search)
     builder.add_node("extract_batch", _extract)
     builder.add_node("compute_metrics", compute_metrics)
+    builder.add_node("write_brief", _write_brief)
 
     builder.add_edge(START, "assess_request")
     builder.add_conditional_edges(
@@ -191,6 +196,7 @@ def build_graph(
     )
     builder.add_edge("broaden_search", "fetch_agent")
     builder.add_edge("extract_batch", "compute_metrics")
-    builder.add_edge("compute_metrics", END)
+    builder.add_edge("compute_metrics", "write_brief")
+    builder.add_edge("write_brief", END)
 
     return builder.compile(checkpointer=checkpointer or build_checkpointer())

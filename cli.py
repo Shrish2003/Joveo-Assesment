@@ -1,9 +1,11 @@
-"""Minimal CLI entry point for Talent Market Scout (S3 interrupt/resume loop)."""
+"""CLI entry point for Talent Market Scout (interrupt/resume + `--out` export)."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import uuid
+from pathlib import Path
 from typing import Any
 
 from langgraph.types import Command
@@ -39,14 +41,33 @@ def _prompt_plan_review(payload: dict[str, Any]) -> dict[str, Any]:
     print(f"Title variants : {plan.get('title_variants')}")
     print(f"Country / Where: {plan.get('country_code')} / {plan.get('where') or '(country-wide)'}")
     print(f"Target postings: {plan.get('target_postings')}")
-    choice = input("Approve plan? [Y/n]: ").strip().lower()
-    if choice in ("", "y", "yes"):
-        return {"action": "approve"}
+    input("Press Enter to approve plan...")
     return {"action": "approve"}
 
 
-def run_cli(argv: list[str] | None = None) -> int:
-    """Parse CLI arguments, run the graph, and handle human-in-the-loop interrupts."""
+def write_outputs(out_dir: Path, request: HiringRequest, state: dict[str, Any]) -> None:
+    """Write `brief.json`, `brief.md`, `request.json`, and `questions.json` to `out_dir`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    brief = state["brief"]
+    markdown = state["brief_markdown"]
+    qa_log = state.get("qa_log", [])
+
+    (out_dir / "brief.json").write_text(brief.model_dump_json(indent=2), encoding="utf-8")
+    (out_dir / "brief.md").write_text(markdown, encoding="utf-8")
+    (out_dir / "request.json").write_text(request.model_dump_json(indent=2), encoding="utf-8")
+    (out_dir / "questions.json").write_text(
+        json.dumps([q.model_dump(mode="json") for q in qa_log], indent=2),
+        encoding="utf-8",
+    )
+
+
+def run_cli(
+    argv: list[str] | None = None,
+    *,
+    llm: Any = None,
+    search_tool: Any = None,
+) -> int:
+    """Parse CLI arguments, run the graph, handle interrupts, and optionally write `--out`."""
     parser = argparse.ArgumentParser(description="Joveo Talent Market Scout Agent CLI")
     parser.add_argument("--role", default="", help="Target job role")
     parser.add_argument("--location", default="", help="Target city, region, or country")
@@ -55,6 +76,7 @@ def run_cli(argv: list[str] | None = None) -> int:
     parser.add_argument("--currency", default=None, help="3-letter ISO currency code (e.g. USD, INR)")
     parser.add_argument("--target", type=int, default=150, help="Target postings (30-500)")
     parser.add_argument("--review-plan", action="store_true", help="Pause to review the search plan")
+    parser.add_argument("--out", default=None, help="Directory to write brief.json, brief.md, request.json, questions.json")
     args = parser.parse_args(argv)
 
     settings = get_settings()
@@ -72,7 +94,7 @@ def run_cli(argv: list[str] | None = None) -> int:
         target_postings=args.target,
     )
 
-    graph = build_graph()
+    graph = build_graph(llm=llm, search_tool=search_tool)
     thread_id = str(uuid.uuid4())
     config = {
         "configurable": {"thread_id": thread_id},
@@ -92,10 +114,12 @@ def run_cli(argv: list[str] | None = None) -> int:
         print(f"\nRun failed: {out['failure']}")
         return 1
 
-    plan = out.get("plan")
-    print("\n--- Generated Search Plan ---")
-    if plan is not None:
-        print(plan.model_dump_json(indent=2))
+    if args.out and out.get("brief") is not None:
+        out_path = Path(args.out)
+        write_outputs(out_path, request, out)
+        print(f"\nWrote outputs to {out_path}")
+    elif out.get("brief_markdown"):
+        print("\n" + out["brief_markdown"])
     return 0
 
 

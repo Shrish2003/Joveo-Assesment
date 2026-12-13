@@ -16,6 +16,7 @@ from talent_scout.graph.routing import route_clarity
 from talent_scout.schemas import (
     QA,
     BatchExtraction,
+    BriefNarrative,
     ClarificationQuestion,
     ClarityAssessment,
     Confidence,
@@ -72,6 +73,8 @@ class FakeStructuredLLM:
             self.calls.append(schema)
             if schema is BatchExtraction and BatchExtraction not in self._handlers:
                 return BatchExtraction(items=[])
+            if schema is BriefNarrative and BriefNarrative not in self._handlers:
+                return BriefNarrative(summary="Market brief summary.", insights=[], suggested_title="Data Analyst")
             handler = self._handlers[schema]
             return handler(messages) if callable(handler) else handler
 

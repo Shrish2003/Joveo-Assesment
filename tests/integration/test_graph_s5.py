@@ -12,6 +12,7 @@ from langchain_core.tools import tool
 from talent_scout.graph.builder import build_graph
 from talent_scout.schemas import (
     BatchExtraction,
+    BriefNarrative,
     ClarityAssessment,
     HiringRequest,
     JobPosting,
@@ -68,6 +69,10 @@ class FakeS5LLM:
                 )
 
             return RunnableLambda(_extract)
+        if schema is BriefNarrative:
+            return RunnableLambda(
+                lambda _m: BriefNarrative(summary="Market brief summary.", insights=[], suggested_title="Data Analyst")
+            )
         raise KeyError(schema)
 
     def bind_tools(self, _tools: Any) -> RunnableLambda:
