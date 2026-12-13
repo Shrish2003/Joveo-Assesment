@@ -15,6 +15,7 @@ from talent_scout.graph.builder import build_checkpointer, build_graph
 from talent_scout.graph.routing import route_clarity
 from talent_scout.schemas import (
     QA,
+    BatchExtraction,
     ClarificationQuestion,
     ClarityAssessment,
     Confidence,
@@ -69,6 +70,8 @@ class FakeStructuredLLM:
     def with_structured_output(self, schema: type) -> RunnableLambda:
         def _invoke(messages: Any) -> Any:
             self.calls.append(schema)
+            if schema is BatchExtraction and BatchExtraction not in self._handlers:
+                return BatchExtraction(items=[])
             handler = self._handlers[schema]
             return handler(messages) if callable(handler) else handler
 

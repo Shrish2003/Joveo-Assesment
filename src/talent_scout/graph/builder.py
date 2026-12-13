@@ -9,6 +9,7 @@ from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 
+from talent_scout.graph.nodes.analyse import compute_metrics, extract_batch
 from talent_scout.graph.nodes.clarify import ask_clarification, assess_request
 from talent_scout.graph.nodes.fetch import fallback_search, fetch_agent
 from talent_scout.graph.nodes.plan import plan_search, review_plan
@@ -129,6 +130,9 @@ def build_graph(
     def _fallback(state: ScoutState) -> dict[str, Any]:
         return fallback_search(state, search_tool=active_tool)
 
+    def _extract(state: dict[str, Any]) -> dict[str, Any]:
+        return extract_batch(state, llm=llm)
+
     builder = StateGraph(ScoutState)
     builder.add_node("assess_request", _assess)
     builder.add_node("ask_clarification", ask_clarification)
@@ -139,6 +143,8 @@ def build_graph(
     builder.add_node("fallback_search", _fallback)
     builder.add_node("process_postings", process_postings)
     builder.add_node("broaden_search", broaden_search)
+    builder.add_node("extract_batch", _extract)
+    builder.add_node("compute_metrics", compute_metrics)
 
     builder.add_edge(START, "assess_request")
     builder.add_conditional_edges(
@@ -178,9 +184,13 @@ def build_graph(
         route_postings,
         {
             "broaden_search": "broaden_search",
+            "extract_batch": "extract_batch",
+            "compute_metrics": "compute_metrics",
             "__end__": END,
         },
     )
     builder.add_edge("broaden_search", "fetch_agent")
+    builder.add_edge("extract_batch", "compute_metrics")
+    builder.add_edge("compute_metrics", END)
 
     return builder.compile(checkpointer=checkpointer or build_checkpointer())

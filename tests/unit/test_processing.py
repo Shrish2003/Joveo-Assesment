@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 
 from langchain_core.messages import AIMessage, ToolMessage
 
+from langgraph.types import Send
+
 from talent_scout.graph.routing import has_results, route_fetch, route_postings, route_tools
 from talent_scout.schemas.posting import JobPosting, SearchResult
 from talent_scout.services.dedupe import dedupe_postings, merge_by_id, normalize_company
@@ -102,5 +104,6 @@ def test_t10_routing_branches() -> None:
 
     assert route_postings({"failure": "all failed"}) == "__end__"
     assert route_postings({"relevant_postings": [JobPosting(id="1", title="DA")], "retry_count": 0}) == "broaden_search"
-    assert route_postings({"relevant_postings": [JobPosting(id="1", title="DA")], "retry_count": 2}) == "__end__"
-    assert route_postings({"relevant_postings": [JobPosting(id=str(i), title="DA") for i in range(30)], "retry_count": 0}) == "__end__"
+    assert route_postings({"relevant_postings": [], "retry_count": 2}) == "compute_metrics"
+    sends = route_postings({"relevant_postings": [JobPosting(id=str(i), title="DA") for i in range(30)], "retry_count": 0})
+    assert isinstance(sends, list) and len(sends) == 1 and isinstance(sends[0], Send)

@@ -10,6 +10,7 @@ from langchain_core.tools import tool
 
 from talent_scout.graph.builder import build_graph
 from talent_scout.schemas import (
+    BatchExtraction,
     ClarityAssessment,
     HiringRequest,
     JobPosting,
@@ -32,6 +33,8 @@ class FakeS4LLM:
             return RunnableLambda(lambda _m: self._clarity)
         if schema is PlanDraft:
             return RunnableLambda(lambda _m: self._plan)
+        if schema is BatchExtraction:
+            return RunnableLambda(lambda _m: BatchExtraction(items=[]))
         raise KeyError(schema)
 
     def bind_tools(self, _tools: Any) -> RunnableLambda:
