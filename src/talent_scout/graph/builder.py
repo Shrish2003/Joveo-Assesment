@@ -7,10 +7,18 @@ from typing import Any
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
+from langgraph.prebuilt import ToolNode
 
 from talent_scout.graph.nodes.clarify import ask_clarification, assess_request
+from talent_scout.graph.nodes.fetch import fallback_search, fetch_agent
 from talent_scout.graph.nodes.plan import plan_search, review_plan
-from talent_scout.graph.routing import route_clarity
+from talent_scout.graph.nodes.process import broaden_search, process_postings
+from talent_scout.graph.routing import (
+    route_clarity,
+    route_fetch,
+    route_postings,
+    route_tools,
+)
 from talent_scout.graph.state import ScoutState
 from talent_scout.schemas import (
     QA,
@@ -51,6 +59,7 @@ from talent_scout.schemas import (
     SkillStat,
     WorkMode,
 )
+from talent_scout.tools.jobs import search_jobs
 
 ALLOWED_CHECKPOINT_MODELS = [
     HiringRequest,
@@ -102,11 +111,11 @@ def build_checkpointer() -> MemorySaver:
 
 def build_graph(
     llm: Any = None,
-    search_tool: Any = None,  # reserved for S4 fetch_agent / ToolNode
+    search_tool: Any = None,
     checkpointer: Any = None,
 ):
-    """Build and compile the Talent Market Scout StateGraph (S3 skeleton)."""
-    del search_tool  # unused until S4
+    """Build and compile the Talent Market Scout StateGraph (S4)."""
+    active_tool = search_tool or search_jobs
 
     def _assess(state: ScoutState) -> dict[str, Any]:
         return assess_request(state, llm=llm)
@@ -114,11 +123,22 @@ def build_graph(
     def _plan(state: ScoutState) -> dict[str, Any]:
         return plan_search(state, llm=llm)
 
+    def _fetch(state: ScoutState) -> dict[str, Any]:
+        return fetch_agent(state, llm=llm, search_tool=active_tool)
+
+    def _fallback(state: ScoutState) -> dict[str, Any]:
+        return fallback_search(state, search_tool=active_tool)
+
     builder = StateGraph(ScoutState)
     builder.add_node("assess_request", _assess)
     builder.add_node("ask_clarification", ask_clarification)
     builder.add_node("plan_search", _plan)
     builder.add_node("review_plan", review_plan)
+    builder.add_node("fetch_agent", _fetch)
+    builder.add_node("tools", ToolNode([active_tool]))
+    builder.add_node("fallback_search", _fallback)
+    builder.add_node("process_postings", process_postings)
+    builder.add_node("broaden_search", broaden_search)
 
     builder.add_edge(START, "assess_request")
     builder.add_conditional_edges(
@@ -132,6 +152,35 @@ def build_graph(
     )
     builder.add_edge("ask_clarification", "assess_request")
     builder.add_edge("plan_search", "review_plan")
-    builder.add_edge("review_plan", END)
+    builder.add_edge("review_plan", "fetch_agent")
+
+    builder.add_conditional_edges(
+        "fetch_agent",
+        route_fetch,
+        {
+            "tools": "tools",
+            "process_postings": "process_postings",
+            "fallback_search": "fallback_search",
+        },
+    )
+    builder.add_conditional_edges(
+        "tools",
+        route_tools,
+        {
+            "fetch_agent": "fetch_agent",
+            "process_postings": "process_postings",
+            "fallback_search": "fallback_search",
+        },
+    )
+    builder.add_edge("fallback_search", "process_postings")
+    builder.add_conditional_edges(
+        "process_postings",
+        route_postings,
+        {
+            "broaden_search": "broaden_search",
+            "__end__": END,
+        },
+    )
+    builder.add_edge("broaden_search", "fetch_agent")
 
     return builder.compile(checkpointer=checkpointer or build_checkpointer())

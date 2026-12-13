@@ -6,7 +6,9 @@ import warnings
 from datetime import datetime, timezone
 from typing import Any
 
+from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
+from langchain_core.tools import tool
 from langgraph.types import Command
 
 from talent_scout.graph.builder import build_checkpointer, build_graph
@@ -35,6 +37,7 @@ from talent_scout.schemas import (
     SalaryMetrics,
     SearchAttempt,
     SearchPlan,
+    SearchResult,
     Seniority,
     SkillMetrics,
     SkillStat,
@@ -42,8 +45,22 @@ from talent_scout.schemas import (
 )
 
 
+@tool(response_format="content_and_artifact")
+def _offline_search_tool(
+    what: str,
+    country_code: str,
+    where: str = "",
+    distance_km: int = 25,
+    max_days_old: int = 30,
+    pages: int = 1,
+) -> tuple[str, SearchResult]:
+    """Offline stub search tool for S3 tests."""
+    postings = [JobPosting(id=f"s3-{i}", title=f"{what} {i}") for i in range(30)]
+    return ("ok", SearchResult(query=what, postings=postings, api_total=30))
+
+
 class FakeStructuredLLM:
-    """Deterministic fake LLM supporting `with_structured_output(schema)`."""
+    """Deterministic fake LLM supporting `with_structured_output(schema)` and `bind_tools`."""
 
     def __init__(self, handlers: dict[type, Any]) -> None:
         self._handlers = handlers
@@ -56,6 +73,9 @@ class FakeStructuredLLM:
             return handler(messages) if callable(handler) else handler
 
         return RunnableLambda(_invoke)
+
+    def bind_tools(self, _tools: Any) -> RunnableLambda:
+        return RunnableLambda(lambda _m: AIMessage(content="ok"))
 
 
 def test_t08_checkpoint_roundtrip_and_mermaid() -> None:
@@ -81,6 +101,7 @@ def test_t08_checkpoint_roundtrip_and_mermaid() -> None:
                 ),
             }
         ),
+        search_tool=_offline_search_tool,
         checkpointer=checkpointer,
     )
 
@@ -212,7 +233,7 @@ def test_t13_clear_request_no_interrupt_and_plan_modifiers() -> None:
             ),
         }
     )
-    graph = build_graph(llm=llm)
+    graph = build_graph(llm=llm, search_tool=_offline_search_tool)
     cfg = {"configurable": {"thread_id": "t13-clear"}}
     out = graph.invoke(
         {
@@ -282,7 +303,7 @@ def test_t14_ambiguous_request_interrupt_and_resume() -> None:
             ),
         }
     )
-    graph = build_graph(llm=llm)
+    graph = build_graph(llm=llm, search_tool=_offline_search_tool)
     cfg = {"configurable": {"thread_id": "t14-ambiguous"}}
 
     paused = graph.invoke(
@@ -327,7 +348,7 @@ def test_t15_vague_answer_twice_caps_at_round_2() -> None:
             PlanDraft: PlanDraft(title_variants=["Engineer"], broader_titles=[], exclude_terms=[]),
         }
     )
-    graph = build_graph(llm=llm)
+    graph = build_graph(llm=llm, search_tool=_offline_search_tool)
     cfg = {"configurable": {"thread_id": "t15-vague"}}
 
     p1 = graph.invoke({"request": HiringRequest(role="Engineer", location="Austin")}, cfg)
@@ -364,7 +385,7 @@ def test_unsupported_country_and_llm_fallbacks_and_routing() -> None:
             ),
         }
     )
-    res_bad = build_graph(llm=bad_country_llm).invoke(
+    res_bad = build_graph(llm=bad_country_llm, search_tool=_offline_search_tool).invoke(
         {"request": HiringRequest(role="Data Analyst", location="Tokyo")},
         {"configurable": {"thread_id": "bad-country"}},
     )
@@ -389,7 +410,7 @@ def test_unsupported_country_and_llm_fallbacks_and_routing() -> None:
         }
     )
     cfg_rev = {"configurable": {"thread_id": "plan-review-edit"}}
-    g_rev = build_graph(llm=plan_err_llm)
+    g_rev = build_graph(llm=plan_err_llm, search_tool=_offline_search_tool)
     paused = g_rev.invoke(
         {"request": HiringRequest(role="Data Analyst", location="Bangalore"), "review_plan": True},
         cfg_rev,

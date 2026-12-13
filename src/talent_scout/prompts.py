@@ -20,3 +20,8 @@ Round {round} of 2. In round 2, after answers, you must return is_clear=true."""
 PLANNING_SYSTEM = """Plan a job-ad search. Give up to 5 title variants employers actually use for this role
 (same job, not adjacent ones), up to 4 broader titles for a fallback search, title words
 that signal a different job, and the wider region around the location. Titles are 1-4 words."""
+
+FETCH_SYSTEM = """You collect job ads using the search_jobs tool. Follow the plan. Search each title variant
+separately. Aim for about {target} ads in total; request more pages for productive titles.
+Do not change the country or location. Stop calling tools when the target is met or further
+searches add little. You do not analyse or summarise."""
