@@ -1,0 +1,626 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-14T06:49:42.737841Z",
+  "status": "complete",
+  "role": "Data Analyst",
+  "location": "Bangalore, India",
+  "summary": "We found 50 relevant job postings for Data Analyst in Bangalore, India across 42 named employers. Evidence is thin for salary and skills due to low disclosure rates and limited posting coverage.",
+  "insights": [
+    {
+      "metric_id": "demand.volume",
+      "category": "demand",
+      "statement": "Found 50 relevant postings for Data Analyst in Bangalore, India across 42 named employers, with 19 in the last 7 days and 44 in the last 30 days.",
+      "confidence": "High",
+      "confidence_reason": "n=50 >= 50 postings",
+      "supporting_postings": 50,
+      "evidence_posting_ids": [
+        "6002221089",
+        "6002220974",
+        "6002218969",
+        "6002207421",
+        "6001461608",
+        "6000805333",
+        "6000805227",
+        "6000804540",
+        "5999171090",
+        "5998119869",
+        "5997830362",
+        "5996267978",
+        "5996255177",
+        "5996252513",
+        "5995666089",
+        "5994826359",
+        "5994272064",
+        "5993596793",
+        "5993508417",
+        "5991319463",
+        "5990727962",
+        "5990725336",
+        "5990725079",
+        "5989807319",
+        "5989786317",
+        "5989783492",
+        "5989549926",
+        "5989225523",
+        "5988869388",
+        "5988259882",
+        "5987835937",
+        "5987462363",
+        "5987239980",
+        "5986479610",
+        "5986169743",
+        "5985833675",
+        "5984919007",
+        "5983734064",
+        "5983333916",
+        "5983333533",
+        "5982300432",
+        "5967974292",
+        "5966625143",
+        "5966478847",
+        "5957706366",
+        "5953983084",
+        "5930111091",
+        "5919339075",
+        "5911188255",
+        "5894833439"
+      ]
+    },
+    {
+      "metric_id": "demand.employers",
+      "category": "demand",
+      "statement": "Top hiring employers include Amazon, ThermoFisher Scientific, and BlackRock.",
+      "confidence": "High",
+      "confidence_reason": "n=50 >= 50 postings",
+      "supporting_postings": 8,
+      "evidence_posting_ids": [
+        "5990725336",
+        "5990725079",
+        "5930111091",
+        "6002221089",
+        "5989225523",
+        "5911188255",
+        "5999171090",
+        "5996267978"
+      ]
+    },
+    {
+      "metric_id": "compensation.salary",
+      "category": "compensation",
+      "statement": "Evidence is thin as only 3 of 50 postings disclose pay, with 0 having a usable pay period.",
+      "confidence": "Low",
+      "confidence_reason": "n=0 < 20 postings; disclosure rate 6% < 20%",
+      "supporting_postings": 3,
+      "evidence_posting_ids": []
+    },
+    {
+      "metric_id": "skills.top",
+      "category": "skills",
+      "statement": "Skill mentions were found in 13 of 50 postings with top skills being SQL, ETL, Python, PySpark, and SAS.",
+      "confidence": "Low",
+      "confidence_reason": "n=6 < 20 postings; skill coverage 26% < 60%",
+      "supporting_postings": 6,
+      "evidence_posting_ids": [
+        "6000805227",
+        "5998119869",
+        "5993596793",
+        "5983734064",
+        "5957706366",
+        "5919339075"
+      ]
+    }
+  ],
+  "recommendations": {
+    "job_title": "Data Analyst",
+    "salary_band": null,
+    "salary_note": "3 of 50 postings disclose pay; 0 have a usable pay period; at least 5 are needed.",
+    "top_skills": [
+      "SQL",
+      "ETL",
+      "Python",
+      "PySpark",
+      "SAS"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "42 employers are advertising this role. Based on job ads only.",
+    "confidence": "Medium"
+  },
+  "metrics": {
+    "demand": {
+      "collected": 215,
+      "duplicates_removed": 7,
+      "relevant_postings": 50,
+      "api_reported_matches": 377,
+      "unique_employers": 42,
+      "top_employers": [
+        {
+          "name": "Amazon",
+          "count": 3,
+          "posting_ids": [
+            "5990725336",
+            "5990725079",
+            "5930111091"
+          ]
+        },
+        {
+          "name": "ThermoFisher Scientific",
+          "count": 3,
+          "posting_ids": [
+            "6002221089",
+            "5989225523",
+            "5911188255"
+          ]
+        },
+        {
+          "name": "BlackRock",
+          "count": 2,
+          "posting_ids": [
+            "5999171090",
+            "5996267978"
+          ]
+        },
+        {
+          "name": "Cisco",
+          "count": 2,
+          "posting_ids": [
+            "6002218969",
+            "6001461608"
+          ]
+        },
+        {
+          "name": "India’s first online school",
+          "count": 2,
+          "posting_ids": [
+            "5989783492",
+            "5988259882"
+          ]
+        },
+        {
+          "name": "NetApp",
+          "count": 2,
+          "posting_ids": [
+            "5990727962",
+            "5966625143"
+          ]
+        },
+        {
+          "name": "Acme Services Private Limited",
+          "count": 1,
+          "posting_ids": [
+            "5993596793"
+          ]
+        },
+        {
+          "name": "ADCI - Karnataka",
+          "count": 1,
+          "posting_ids": [
+            "5986169743"
+          ]
+        },
+        {
+          "name": "ALTRAIZE",
+          "count": 1,
+          "posting_ids": [
+            "5966478847"
+          ]
+        },
+        {
+          "name": "American Express",
+          "count": 1,
+          "posting_ids": [
+            "5987462363"
+          ]
+        }
+      ],
+      "posted_last_7_days": 19,
+      "posted_last_30_days": 44,
+      "median_age_days": 9.4
+    },
+    "salary": {
+      "currency": "INR",
+      "period": "year",
+      "disclosed_count": 3,
+      "usable_count": 0,
+      "disclosure_rate": 0.06,
+      "predicted_excluded": 0,
+      "ambiguous_period_excluded": 3,
+      "implausible_excluded": 0,
+      "p25": null,
+      "median": null,
+      "p75": null,
+      "sufficient": false,
+      "fx": null,
+      "posting_ids": []
+    },
+    "skills": {
+      "skills": [
+        {
+          "name": "SQL",
+          "count": 6,
+          "share": 0.12,
+          "posting_ids": [
+            "6000805227",
+            "5998119869",
+            "5993596793",
+            "5983734064",
+            "5957706366",
+            "5919339075"
+          ]
+        },
+        {
+          "name": "ETL",
+          "count": 3,
+          "share": 0.06,
+          "posting_ids": [
+            "5993596793",
+            "5966478847",
+            "5919339075"
+          ]
+        },
+        {
+          "name": "Python",
+          "count": 3,
+          "share": 0.06,
+          "posting_ids": [
+            "6000805227",
+            "5998119869",
+            "5993596793"
+          ]
+        },
+        {
+          "name": "PySpark",
+          "count": 2,
+          "share": 0.04,
+          "posting_ids": [
+            "6000805227",
+            "5998119869"
+          ]
+        },
+        {
+          "name": "SAS",
+          "count": 2,
+          "share": 0.04,
+          "posting_ids": [
+            "6000805227",
+            "5919339075"
+          ]
+        },
+        {
+          "name": "AWS",
+          "count": 1,
+          "share": 0.02,
+          "posting_ids": [
+            "5998119869"
+          ]
+        },
+        {
+          "name": "Azure",
+          "count": 1,
+          "share": 0.02,
+          "posting_ids": [
+            "5967974292"
+          ]
+        },
+        {
+          "name": "DAX",
+          "count": 1,
+          "share": 0.02,
+          "posting_ids": [
+            "5983734064"
+          ]
+        },
+        {
+          "name": "ELT",
+          "count": 1,
+          "share": 0.02,
+          "posting_ids": [
+            "5993596793"
+          ]
+        },
+        {
+          "name": "ERP Cloud",
+          "count": 1,
+          "share": 0.02,
+          "posting_ids": [
+            "5990727962"
+          ]
+        },
+        {
+          "name": "GIS",
+          "count": 1,
+          "share": 0.02,
+          "posting_ids": [
+            "5998119869"
+          ]
+        },
+        {
+          "name": "PL/SQL",
+          "count": 1,
+          "share": 0.02,
+          "posting_ids": [
+            "6000805227"
+          ]
+        },
+        {
+          "name": "Planview Platform",
+          "count": 1,
+          "share": 0.02,
+          "posting_ids": [
+            "6002207421"
+          ]
+        },
+        {
+          "name": "Power BI",
+          "count": 1,
+          "share": 0.02,
+          "posting_ids": [
+            "5983734064"
+          ]
+        },
+        {
+          "name": "Power Platform",
+          "count": 1,
+          "share": 0.02,
+          "posting_ids": [
+            "5988869388"
+          ]
+        }
+      ],
+      "postings_analysed": 50,
+      "postings_with_skills": 13,
+      "coverage": 0.26,
+      "failed_batches": 0
+    }
+  },
+  "evidence": [
+    {
+      "id": "6002221089",
+      "title": "Data Specialist III",
+      "company": "ThermoFisher Scientific",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/6002221089?utm_medium=api",
+      "created": "2026-12-13T12:49:03Z"
+    },
+    {
+      "id": "6002220974",
+      "title": "Data Analyst",
+      "company": "Target",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/6002220974?utm_medium=api",
+      "created": "2026-12-13T12:48:43Z"
+    },
+    {
+      "id": "6002218969",
+      "title": "Data Analyst",
+      "company": "Cisco",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/6002218969?utm_medium=api",
+      "created": "2026-12-13T12:45:28Z"
+    },
+    {
+      "id": "6002207421",
+      "title": "Analyst Planview Platform Data & Reporting",
+      "company": "Magna International, Inc",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/6002207421?utm_medium=api",
+      "created": "2026-12-13T12:35:01Z"
+    },
+    {
+      "id": "6001461608",
+      "title": "Data Analyst",
+      "company": "Cisco",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/6001461608?utm_medium=api",
+      "created": "2026-12-12T22:34:04Z"
+    },
+    {
+      "id": "6000805333",
+      "title": "Clinical Data Analyst II",
+      "company": "Labcorp",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/6000805333?utm_medium=api",
+      "created": "2026-12-12T12:46:18Z"
+    },
+    {
+      "id": "6000805227",
+      "title": "Data Analyst",
+      "company": "Kyndryl",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/6000805227?utm_medium=api",
+      "created": "2026-12-12T12:46:17Z"
+    },
+    {
+      "id": "6000804540",
+      "title": "Data Analyst",
+      "company": "Insight Global",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/6000804540?utm_medium=api",
+      "created": "2026-12-12T12:46:12Z"
+    },
+    {
+      "id": "5999171090",
+      "title": "Analyst, Data Management",
+      "company": "BlackRock",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5999171090?utm_medium=api",
+      "created": "2026-12-11T12:44:27Z"
+    },
+    {
+      "id": "5998119869",
+      "title": "GIS Analyst - Data Solutions",
+      "company": "Azira",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5998119869?utm_medium=api",
+      "created": "2026-12-10T22:22:50Z"
+    },
+    {
+      "id": "5997830362",
+      "title": "Business and Growth Analyst",
+      "company": "Apna",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5997830362?utm_medium=api",
+      "created": "2026-12-10T18:22:28Z"
+    },
+    {
+      "id": "5996267978",
+      "title": "Analyst, Data Management",
+      "company": "BlackRock",
+      "location": "Richmond Town, Bangalore",
+      "url": "https://www.adzuna.in/details/5996267978?utm_medium=api",
+      "created": "2026-12-09T22:27:53Z"
+    },
+    {
+      "id": "5996255177",
+      "title": "Salesforce Data & Reporting Analyst",
+      "company": "Cushman & Wakefield",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5996255177?utm_medium=api",
+      "created": "2026-12-09T22:16:01Z"
+    },
+    {
+      "id": "5996252513",
+      "title": "Data Analyst II",
+      "company": "MiQ",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5996252513?utm_medium=api",
+      "created": "2026-12-09T22:13:58Z"
+    },
+    {
+      "id": "5995666089",
+      "title": "Data Analyst",
+      "company": "Danaher Corporation",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5995666089?utm_medium=api",
+      "created": "2026-12-09T12:44:10Z"
+    },
+    {
+      "id": "5994826359",
+      "title": "Advanced Business Analyst I",
+      "company": "Novo Nordisk",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5994826359?utm_medium=api",
+      "created": "2026-12-08T22:51:56Z"
+    },
+    {
+      "id": "5994272064",
+      "title": "ANALYST DATA & INSIGHTS",
+      "company": "TE Connectivity",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5994272064?utm_medium=api",
+      "created": "2026-12-08T12:45:59Z"
+    },
+    {
+      "id": "5993596793",
+      "title": "Data Operation Analyst",
+      "company": "Acme Services Private Limited",
+      "location": "Richmond Town, Bangalore",
+      "url": "https://www.adzuna.in/details/5993596793?utm_medium=api",
+      "created": "2026-12-08T00:28:53Z"
+    },
+    {
+      "id": "5993508417",
+      "title": "Data Analyst-IDI-CSR COE",
+      "company": "Sattva Consulting",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5993508417?utm_medium=api",
+      "created": "2026-12-07T22:08:56Z"
+    },
+    {
+      "id": "5991319463",
+      "title": "Data Analyst- Finance",
+      "company": "Paytm",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5991319463?utm_medium=api",
+      "created": "2026-12-05T22:11:21Z"
+    },
+    {
+      "id": "5990727962",
+      "title": "Business Analyst",
+      "company": "NetApp",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5990727962?utm_medium=api",
+      "created": "2026-12-05T12:43:59Z"
+    },
+    {
+      "id": "5990725336",
+      "title": "Business Analyst II, Account Integrity",
+      "company": "Amazon",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5990725336?utm_medium=api",
+      "created": "2026-12-05T12:41:46Z"
+    },
+    {
+      "id": "5990725079",
+      "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+      "company": "Amazon",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5990725079?utm_medium=api",
+      "created": "2026-12-05T12:41:44Z"
+    },
+    {
+      "id": "5989807319",
+      "title": "Technical Business Analyst – Data & Digital",
+      "company": "Resmed",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5989807319?utm_medium=api",
+      "created": "2026-12-04T22:24:50Z"
+    },
+    {
+      "id": "5989786317",
+      "title": "Data Management Analyst",
+      "company": "Weekday",
+      "location": "Bangalore, Karnataka",
+      "url": "https://www.adzuna.in/details/5989786317?utm_medium=api",
+      "created": "2026-12-04T22:10:07Z"
+    }
+  ],
+  "run_notes": {
+    "questions_and_answers": [],
+    "postings_analysed": 50,
+    "assumptions": [],
+    "search_attempts": [
+      {
+        "attempt": 0,
+        "queries": [
+          "Mid Data Analyst hybrid",
+          "Business Data Analyst hybrid",
+          "MIS Analyst hybrid"
+        ],
+        "change": "initial search",
+        "cumulative_relevant": 0
+      },
+      {
+        "attempt": 1,
+        "queries": [
+          "Mid Data Analyst hybrid",
+          "Business Data Analyst hybrid",
+          "MIS Analyst hybrid"
+        ],
+        "change": "broaden retry 1",
+        "cumulative_relevant": 0
+      },
+      {
+        "attempt": 2,
+        "queries": [
+          "Data Analyst",
+          "Business Data Analyst",
+          "MIS Analyst"
+        ],
+        "change": "broaden retry 2",
+        "cumulative_relevant": 50
+      }
+    ],
+    "limitations": [
+      "Adzuna descriptions are snippets (up to 500 chars); skill counts are lower bounds.",
+      "Excluded 3 disclosed salaries with ambiguous pay period."
+    ],
+    "errors": [],
+    "models": [
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash"
+    ],
+    "data_source": "The Adzuna API"
+  }
+}

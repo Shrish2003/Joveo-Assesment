@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from talent_scout.logging_setup import sanitize_public_url
 from talent_scout.schemas.brief import MarketBrief
 
 
@@ -10,10 +11,7 @@ def _escape_md_cell(text: str) -> str:
 
 
 def _safe_http_url(url: str) -> str:
-    stripped = url.strip()
-    if stripped.startswith(("https://", "http://")):
-        return stripped
-    return ""
+    return sanitize_public_url(url)
 
 
 def _fmt_money(amount: float | None, currency: str) -> str:

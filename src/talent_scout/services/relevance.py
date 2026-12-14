@@ -36,9 +36,14 @@ def is_relevant(
         if term_tokens and term_tokens.issubset(title_tokens):
             return False
 
+    has_multi_word = any(len(significant_words(t)) >= 2 for t in active_titles)
     for active_title in active_titles:
         req_words = significant_words(active_title)
-        if req_words and req_words.issubset(title_tokens):
+        if not req_words:
+            continue
+        if has_multi_word and len(req_words) < 2:
+            continue
+        if req_words.issubset(title_tokens):
             return True
 
     return False

@@ -106,7 +106,8 @@ def fallback_search(state: ScoutState, *, search_tool: Any = None) -> dict[str, 
         if isinstance(artifact, SearchResult):
             results.append(artifact)
 
+    assumption = "The model produced no search; searches were run from the plan."
     return {
         "fallback_results": results,
-        "assumptions": ["The model produced no search; searches were run from the plan."],
+        "assumptions": [] if assumption in state.get("assumptions", []) else [assumption],
     }

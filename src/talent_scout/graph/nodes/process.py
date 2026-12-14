@@ -13,7 +13,7 @@ from talent_scout.graph.state import ScoutState
 from talent_scout.schemas.posting import JobPosting, SearchResult
 from talent_scout.schemas.search import SearchAttempt
 from talent_scout.services.dedupe import dedupe_postings, merge_by_id
-from talent_scout.services.relevance import filter_relevant
+from talent_scout.services.relevance import filter_relevant, significant_words
 
 _MODIFIER_WORDS_RE = re.compile(r"\b(entry|mid|senior|lead|remote|hybrid)\b", re.IGNORECASE)
 
@@ -59,8 +59,9 @@ def process_postings(state: ScoutState) -> dict[str, Any]:
             queries.append(res.query)
         if res.error:
             errors.append(f"Search '{res.query}': {res.error}")
-        if api_total is None and res.error is None and res.api_total is not None:
-            api_total = res.api_total
+        if res.error is None and res.api_total is not None:
+            if api_total is None or res.api_total > api_total:
+                api_total = res.api_total
         incoming.extend(res.postings)
 
     merged_raw = merge_by_id(state.get("raw_postings", []), incoming)
@@ -77,7 +78,11 @@ def process_postings(state: ScoutState) -> dict[str, Any]:
         cumulative_relevant=len(relevant),
     )
 
-    all_failed = bool(results) and all(r.error is not None for r in results) and len(merged_raw) == 0
+    prior_errors = state.get("errors", [])
+    all_failed = (
+        (bool(results) and all(r.error is not None for r in results) and len(merged_raw) == 0)
+        or (not results and len(merged_raw) == 0 and bool(prior_errors))
+    )
     update: dict[str, Any] = {
         "raw_postings": merged_raw,
         "relevant_postings": relevant,
@@ -87,7 +92,8 @@ def process_postings(state: ScoutState) -> dict[str, Any]:
         "errors": errors,
     }
     if all_failed:
-        update["failure"] = f"All job searches failed ({'; '.join(errors)})."
+        failure_details = "; ".join(errors or prior_errors)
+        update["failure"] = f"All job searches failed ({failure_details})."
     return update
 
 
@@ -97,7 +103,13 @@ def broaden_search(state: ScoutState) -> dict[str, Any]:
     next_retry = state.get("retry_count", 0) + 1
 
     if next_retry == 1:
-        combined_titles = list(dict.fromkeys([*plan.title_variants, *plan.broader_titles]))[:8]
+        primary_words = significant_words(plan.title_variants[0]) if plan.title_variants else set()
+        valid_broader = [
+            bt
+            for bt in plan.broader_titles
+            if len(primary_words) < 2 or len(significant_words(bt)) >= 2
+        ]
+        combined_titles = list(dict.fromkeys([*plan.title_variants, *valid_broader]))[:8]
         new_plan = plan.model_copy(
             update={
                 "title_variants": combined_titles or plan.title_variants,
@@ -106,7 +118,11 @@ def broaden_search(state: ScoutState) -> dict[str, Any]:
             }
         )
     else:
-        stripped = [_strip_modifiers(t) for t in plan.title_variants]
+        normalized = state.get("normalized")
+        base_titles = list(plan.title_variants)
+        if normalized is not None and normalized.role_title:
+            base_titles.insert(0, normalized.role_title)
+        stripped = [_strip_modifiers(t) for t in base_titles]
         cleaned_titles = list(dict.fromkeys([t for t in stripped if t]))[:8]
         new_plan = plan.model_copy(
             update={

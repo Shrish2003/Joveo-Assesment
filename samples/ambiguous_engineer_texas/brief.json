@@ -1,0 +1,701 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-14T06:04:03.963419Z",
+  "status": "complete",
+  "role": "Software Engineer",
+  "location": "Austin, Texas",
+  "summary": "This talent market brief provides an overview of hiring demand and compensation data for Software Engineer roles in Austin, Texas. Evidence is thin regarding salary quartiles due to a low number of postings disclosing usable pay periods. Top hiring employers and skill mentions are based on available job advertisement data.",
+  "insights": [
+    {
+      "metric_id": "demand.volume",
+      "category": "demand",
+      "statement": "Found 103 relevant postings for Software Engineer in Austin, Texas across 56 named employers, with 63 in the last 7 days and 103 in the last 30 days.",
+      "confidence": "High",
+      "confidence_reason": "n=103 >= 50 postings",
+      "supporting_postings": 103,
+      "evidence_posting_ids": [
+        "6003097843",
+        "6003005635",
+        "6002987290",
+        "6002974055",
+        "6002956991",
+        "6002709254",
+        "6002709246",
+        "6002708715",
+        "6002707984",
+        "6002705421",
+        "6002542882",
+        "6002443309",
+        "6002442420",
+        "6002350218",
+        "6002289368",
+        "6002288794",
+        "6002285511",
+        "6002260683",
+        "6002105596",
+        "6001902494",
+        "6001902528",
+        "6001449718",
+        "6001449624",
+        "6001443778",
+        "6001443450",
+        "6001439415",
+        "6001433401",
+        "6001430944",
+        "6001423456",
+        "6001359358",
+        "6001330260",
+        "6001303317",
+        "6001209512",
+        "6001190820",
+        "6001140569",
+        "6001012042",
+        "6000995570",
+        "6000955552",
+        "6000935031",
+        "6000887414",
+        "6000790331",
+        "6000673483",
+        "6000646528",
+        "6000452337",
+        "6000450672",
+        "6000390924",
+        "6000390937",
+        "6000390895",
+        "5999928581",
+        "5999928531"
+      ]
+    },
+    {
+      "metric_id": "demand.employers",
+      "category": "demand",
+      "statement": "Top hiring employers include Oracle with 7 postings, Deloitte with 6 postings, and Amazon with 5 postings.",
+      "confidence": "High",
+      "confidence_reason": "n=103 >= 50 postings",
+      "supporting_postings": 18,
+      "evidence_posting_ids": [
+        "6001449718",
+        "6001449624",
+        "6001359358",
+        "6001140569",
+        "6001012042",
+        "5999928581",
+        "5999928531",
+        "6002709254",
+        "6002709246",
+        "6002708715",
+        "6001433401",
+        "6000452337",
+        "5971850917",
+        "6002350218",
+        "6001423456",
+        "6001303317",
+        "6000935031",
+        "5992220861"
+      ]
+    },
+    {
+      "metric_id": "compensation.salary",
+      "category": "compensation",
+      "statement": "31 of 103 postings disclose pay, but only 3 have a usable pay period, which is fewer than the 5 needed for quartiles.",
+      "confidence": "Low",
+      "confidence_reason": "n=3 < 20 postings",
+      "supporting_postings": 31,
+      "evidence_posting_ids": [
+        "6000450672",
+        "5991794359",
+        "5975947797"
+      ]
+    },
+    {
+      "metric_id": "skills.top",
+      "category": "skills",
+      "statement": "Skill mentions were found in 42 of 103 postings, with top skills including Java in 9 postings, TypeScript in 6 postings, .NET in 5 postings, Angular in 5 postings, and React in 5 postings.",
+      "confidence": "Low",
+      "confidence_reason": "n=9 < 20 postings; skill coverage 41% < 60%",
+      "supporting_postings": 9,
+      "evidence_posting_ids": [
+        "6002705421",
+        "5995395252",
+        "5991317887",
+        "5991300344",
+        "5989972318",
+        "5989683905",
+        "5981925193",
+        "5979959432",
+        "5976263790"
+      ]
+    }
+  ],
+  "recommendations": {
+    "job_title": "Software Engineer",
+    "salary_band": null,
+    "salary_note": "31 of 103 postings disclose pay; 3 have a usable pay period; at least 5 are needed.",
+    "top_skills": [
+      "Java",
+      "TypeScript",
+      ".NET",
+      "Angular",
+      "React"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Hard to fill",
+    "reason": "High advertised demand: 103 postings from 56 employers. Based on job ads only.",
+    "confidence": "Medium"
+  },
+  "metrics": {
+    "demand": {
+      "collected": 294,
+      "duplicates_removed": 7,
+      "relevant_postings": 103,
+      "api_reported_matches": 1178,
+      "unique_employers": 56,
+      "top_employers": [
+        {
+          "name": "Oracle",
+          "count": 7,
+          "posting_ids": [
+            "6001449718",
+            "6001449624",
+            "6001359358",
+            "6001140569",
+            "6001012042",
+            "5999928581",
+            "5999928531"
+          ]
+        },
+        {
+          "name": "Deloitte",
+          "count": 6,
+          "posting_ids": [
+            "6002709254",
+            "6002709246",
+            "6002708715",
+            "6001433401",
+            "6000452337",
+            "5971850917"
+          ]
+        },
+        {
+          "name": "Amazon",
+          "count": 5,
+          "posting_ids": [
+            "6002350218",
+            "6001423456",
+            "6001303317",
+            "6000935031",
+            "5992220861"
+          ]
+        },
+        {
+          "name": "Apple",
+          "count": 5,
+          "posting_ids": [
+            "6002288794",
+            "6002260683",
+            "6002105596",
+            "6000790331",
+            "5979982394"
+          ]
+        },
+        {
+          "name": "Charles Schwab",
+          "count": 5,
+          "posting_ids": [
+            "5996234539",
+            "5991317887",
+            "5991300344",
+            "5981925193",
+            "5979847430"
+          ]
+        },
+        {
+          "name": "Accenture",
+          "count": 4,
+          "posting_ids": [
+            "6002705421",
+            "5992549857",
+            "5992549855",
+            "5992549861"
+          ]
+        },
+        {
+          "name": "Capital One",
+          "count": 4,
+          "posting_ids": [
+            "5986462558",
+            "5986462430",
+            "5979846744",
+            "5966080666"
+          ]
+        },
+        {
+          "name": "Oracle Corporation",
+          "count": 4,
+          "posting_ids": [
+            "6002443309",
+            "6000390924",
+            "6000390937",
+            "6000390895"
+          ]
+        },
+        {
+          "name": "DataAnnotation",
+          "count": 3,
+          "posting_ids": [
+            "6002956991",
+            "5981366506",
+            "5977580690"
+          ]
+        },
+        {
+          "name": "Zipporin",
+          "count": 3,
+          "posting_ids": [
+            "6001330260",
+            "5997954687",
+            "5996098750"
+          ]
+        }
+      ],
+      "posted_last_7_days": 63,
+      "posted_last_30_days": 103,
+      "median_age_days": 2.8
+    },
+    "salary": {
+      "currency": "USD",
+      "period": "year",
+      "disclosed_count": 31,
+      "usable_count": 3,
+      "disclosure_rate": 0.30097087378640774,
+      "predicted_excluded": 72,
+      "ambiguous_period_excluded": 28,
+      "implausible_excluded": 0,
+      "p25": null,
+      "median": null,
+      "p75": null,
+      "sufficient": false,
+      "fx": null,
+      "posting_ids": [
+        "6000450672",
+        "5991794359",
+        "5975947797"
+      ]
+    },
+    "skills": {
+      "skills": [
+        {
+          "name": "Java",
+          "count": 9,
+          "share": 0.08737864077669903,
+          "posting_ids": [
+            "6002705421",
+            "5995395252",
+            "5991317887",
+            "5991300344",
+            "5989972318",
+            "5989683905",
+            "5981925193",
+            "5979959432",
+            "5976263790"
+          ]
+        },
+        {
+          "name": "TypeScript",
+          "count": 6,
+          "share": 0.05825242718446602,
+          "posting_ids": [
+            "6001330260",
+            "5996890207",
+            "5994795620",
+            "5989683905",
+            "5975947797",
+            "5974341702"
+          ]
+        },
+        {
+          "name": ".NET",
+          "count": 5,
+          "share": 0.04854368932038835,
+          "posting_ids": [
+            "6003097843",
+            "6000450672",
+            "5994795620",
+            "5991331742",
+            "5977120999"
+          ]
+        },
+        {
+          "name": "Angular",
+          "count": 5,
+          "share": 0.04854368932038835,
+          "posting_ids": [
+            "6002705421",
+            "5996890207",
+            "5991794359",
+            "5991331742",
+            "5981925193"
+          ]
+        },
+        {
+          "name": "React",
+          "count": 5,
+          "share": 0.04854368932038835,
+          "posting_ids": [
+            "6001443450",
+            "5997954689",
+            "5989972318",
+            "5989683905",
+            "5979959432"
+          ]
+        },
+        {
+          "name": "AWS",
+          "count": 3,
+          "share": 0.02912621359223301,
+          "posting_ids": [
+            "6001190820",
+            "6000646528",
+            "5994795620"
+          ]
+        },
+        {
+          "name": "C#",
+          "count": 3,
+          "share": 0.02912621359223301,
+          "posting_ids": [
+            "6000450672",
+            "5994795620",
+            "5991331742"
+          ]
+        },
+        {
+          "name": "Generative AI",
+          "count": 3,
+          "share": 0.02912621359223301,
+          "posting_ids": [
+            "6002709246",
+            "6001433401",
+            "6000452337"
+          ]
+        },
+        {
+          "name": "Google Cloud",
+          "count": 3,
+          "share": 0.02912621359223301,
+          "posting_ids": [
+            "5992549857",
+            "5992549855",
+            "5992549861"
+          ]
+        },
+        {
+          "name": "Node.js",
+          "count": 3,
+          "share": 0.02912621359223301,
+          "posting_ids": [
+            "6001443450",
+            "5991794359",
+            "5974341702"
+          ]
+        },
+        {
+          "name": "Spring Boot",
+          "count": 3,
+          "share": 0.02912621359223301,
+          "posting_ids": [
+            "5997954689",
+            "5989683905",
+            "5979959432"
+          ]
+        },
+        {
+          "name": "SQL",
+          "count": 3,
+          "share": 0.02912621359223301,
+          "posting_ids": [
+            "6002987290",
+            "6002289368",
+            "6000450672"
+          ]
+        },
+        {
+          "name": "Appian",
+          "count": 2,
+          "share": 0.019417475728155338,
+          "posting_ids": [
+            "6002709254",
+            "6002708715"
+          ]
+        },
+        {
+          "name": "DevOps",
+          "count": 2,
+          "share": 0.019417475728155338,
+          "posting_ids": [
+            "5981366506",
+            "5977580690"
+          ]
+        },
+        {
+          "name": "Kafka",
+          "count": 2,
+          "share": 0.019417475728155338,
+          "posting_ids": [
+            "6001443450",
+            "5974341702"
+          ]
+        }
+      ],
+      "postings_analysed": 103,
+      "postings_with_skills": 42,
+      "coverage": 0.4077669902912621,
+      "failed_batches": 0
+    }
+  },
+  "evidence": [
+    {
+      "id": "6003097843",
+      "title": "Contract Senior .NET Software Developer",
+      "company": "Simplex",
+      "location": "Austin, Travis County",
+      "url": "https://www.adzuna.com/land/ad/6003097843?se=1tZXE4T38RG9SeMPEWTmWQ&utm_medium=api&v=58FBD72A867B03102ACE4DDD4F5E154265CAA180",
+      "created": "2026-12-13T22:52:21Z"
+    },
+    {
+      "id": "6003005635",
+      "title": "Building Automation Engineer II, Software",
+      "company": "Schneider Electric",
+      "location": "Travis Heights, Travis County",
+      "url": "https://www.adzuna.com/details/6003005635?utm_medium=api",
+      "created": "2026-12-13T20:21:57Z"
+    },
+    {
+      "id": "6002987290",
+      "title": "Junior Data Scientist/Junior Full-Stack Engineer – Remote",
+      "company": "SynergisticIT",
+      "location": "Austin, Travis County",
+      "url": "https://www.adzuna.com/details/6002987290?utm_medium=api",
+      "created": "2026-12-13T19:59:52Z"
+    },
+    {
+      "id": "6002974055",
+      "title": "Senior Embedded Software Engineer",
+      "company": "Russ Hadick & Associates",
+      "location": "Mount Sharp, Hays County",
+      "url": "https://www.adzuna.com/details/6002974055?utm_medium=api",
+      "created": "2026-12-13T19:57:47Z"
+    },
+    {
+      "id": "6002956991",
+      "title": "Data Software Engineer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "location": "Austin, Travis County",
+      "url": "https://www.adzuna.com/details/6002956991?utm_medium=api",
+      "created": "2026-12-13T19:24:29Z"
+    },
+    {
+      "id": "6002709254",
+      "title": "Appian Architect - Software Engineer",
+      "company": "Deloitte",
+      "location": "Tarrytown, Travis County",
+      "url": "https://www.adzuna.com/details/6002709254?utm_medium=api",
+      "created": "2026-12-13T11:44:13Z"
+    },
+    {
+      "id": "6002709246",
+      "title": "Agentic Delivery Software Engineer III",
+      "company": "Deloitte",
+      "location": "Tarrytown, Travis County",
+      "url": "https://www.adzuna.com/details/6002709246?utm_medium=api",
+      "created": "2026-12-13T11:44:13Z"
+    },
+    {
+      "id": "6002708715",
+      "title": "Lead Appian Software Engineer",
+      "company": "Deloitte",
+      "location": "Tarrytown, Travis County",
+      "url": "https://www.adzuna.com/details/6002708715?utm_medium=api",
+      "created": "2026-12-13T11:43:39Z"
+    },
+    {
+      "id": "6002707984",
+      "title": "Sr. Software Engineer, MarTech (Remote)",
+      "company": "CrowdStrike",
+      "location": "Tarrytown, Travis County",
+      "url": "https://www.adzuna.com/details/6002707984?utm_medium=api",
+      "created": "2026-12-13T11:42:47Z"
+    },
+    {
+      "id": "6002705421",
+      "title": "Angular UI/Java Software Engineer 6501062",
+      "company": "Accenture",
+      "location": "Tarrytown, Travis County",
+      "url": "https://www.adzuna.com/details/6002705421?utm_medium=api",
+      "created": "2026-12-13T11:40:27Z"
+    },
+    {
+      "id": "6002542882",
+      "title": "Associate Software Engineer",
+      "company": "Fortive",
+      "location": "Balcones, Travis County",
+      "url": "https://www.adzuna.com/details/6002542882?utm_medium=api",
+      "created": "2026-12-13T08:15:34Z"
+    },
+    {
+      "id": "6002443309",
+      "title": "Senior Platform Software Engineer",
+      "company": "Oracle Corporation",
+      "location": "Austin, Travis County",
+      "url": "https://www.adzuna.com/details/6002443309?utm_medium=api",
+      "created": "2026-12-13T06:35:11Z"
+    },
+    {
+      "id": "6002442420",
+      "title": "Senior Software Engineer, AI Compute Scheduling",
+      "company": "NVIDIA",
+      "location": "Austin, Travis County",
+      "url": "https://www.adzuna.com/details/6002442420?utm_medium=api",
+      "created": "2026-12-13T06:34:35Z"
+    },
+    {
+      "id": "6002350218",
+      "title": "Software Development Engineer II, Amazon Flex, Last Mile - UTX",
+      "company": "Amazon",
+      "location": "Austin, Travis County",
+      "url": "https://www.adzuna.com/land/ad/6002350218?se=1n7DCYT38RGtX7yeciEipw&utm_medium=api&v=9EF3DAAC131D16F06323A113A522221554D7D930",
+      "created": "2026-12-13T05:27:38Z"
+    },
+    {
+      "id": "6002289368",
+      "title": "Senior Software Engineer-Full Stack",
+      "company": "Cloudera",
+      "location": "Austin, Travis County",
+      "url": "https://www.adzuna.com/details/6002289368?utm_medium=api",
+      "created": "2026-12-13T04:37:57Z"
+    },
+    {
+      "id": "6002288794",
+      "title": "Software Engineer: DevOps/Automation Engineer",
+      "company": "Apple",
+      "location": "Mc Neil, Travis County",
+      "url": "https://www.adzuna.com/details/6002288794?utm_medium=api",
+      "created": "2026-12-13T04:31:58Z"
+    },
+    {
+      "id": "6002285511",
+      "title": "Software Engineer, Infrastructure",
+      "company": "Neuralink",
+      "location": "Austin, Travis County",
+      "url": "https://www.adzuna.com/details/6002285511?utm_medium=api",
+      "created": "2026-12-13T04:05:50Z"
+    },
+    {
+      "id": "6002260683",
+      "title": "Software Quality Engineer, Retail Engineering, IS&T",
+      "company": "Apple",
+      "location": "Mc Neil, Travis County",
+      "url": "https://www.adzuna.com/details/6002260683?utm_medium=api",
+      "created": "2026-12-13T03:42:52Z"
+    },
+    {
+      "id": "6002105596",
+      "title": "Software Engineer Security Server Applications, Enterprise Technology Services",
+      "company": "Apple",
+      "location": "Mc Neil, Travis County",
+      "url": "https://www.adzuna.com/details/6002105596?utm_medium=api",
+      "created": "2026-12-13T00:29:01Z"
+    },
+    {
+      "id": "6001902494",
+      "title": "Senior Software Engineer for Infrastructure Automation - IT",
+      "company": "Dell, Inc.",
+      "location": "Round Rock, Williamson County",
+      "url": "https://www.adzuna.com/details/6001902494?utm_medium=api",
+      "created": "2026-12-12T20:18:45Z"
+    },
+    {
+      "id": "6001902528",
+      "title": "Technical Staff, Software Engineer IT- Incentive Compensation",
+      "company": "Dell, Inc.",
+      "location": "Round Rock, Williamson County",
+      "url": "https://www.adzuna.com/details/6001902528?utm_medium=api",
+      "created": "2026-12-12T20:18:45Z"
+    },
+    {
+      "id": "6001449718",
+      "title": "Senior Platform Software Engineer",
+      "company": "Oracle",
+      "location": "Tarrytown, Travis County",
+      "url": "https://www.adzuna.com/details/6001449718?utm_medium=api",
+      "created": "2026-12-12T11:53:58Z"
+    },
+    {
+      "id": "6001449624",
+      "title": "Senior Software Engineer, Core Infrastructure",
+      "company": "Oracle",
+      "location": "Tarrytown, Travis County",
+      "url": "https://www.adzuna.com/details/6001449624?utm_medium=api",
+      "created": "2026-12-12T11:53:56Z"
+    },
+    {
+      "id": "6001443778",
+      "title": "Senior Software Engineer - Confluent, Product Security Access Management",
+      "company": "IBM",
+      "location": "Tarrytown, Travis County",
+      "url": "https://www.adzuna.com/details/6001443778?utm_medium=api",
+      "created": "2026-12-12T11:50:25Z"
+    },
+    {
+      "id": "6001443450",
+      "title": "Senior Full Stack Engineer - NBA",
+      "company": "Humana",
+      "location": "Tarrytown, Travis County",
+      "url": "https://www.adzuna.com/details/6001443450?utm_medium=api",
+      "created": "2026-12-12T11:50:13Z"
+    }
+  ],
+  "run_notes": {
+    "questions_and_answers": [
+      {
+        "round": 1,
+        "question": "What type of engineer are you looking to hire?",
+        "answer": "Software"
+      },
+      {
+        "round": 1,
+        "question": "Texas is a large state. Which specific city or area are you targeting?",
+        "answer": "Austin"
+      }
+    ],
+    "postings_analysed": 103,
+    "assumptions": [
+      "The user is looking for a Software Engineer based on the first clarification response.",
+      "The target city is Austin based on the second clarification response."
+    ],
+    "search_attempts": [
+      {
+        "attempt": 0,
+        "queries": [
+          "Software Engineer",
+          "Software Developer",
+          "Full Stack Engineer"
+        ],
+        "change": "initial search",
+        "cumulative_relevant": 103
+      }
+    ],
+    "limitations": [
+      "Adzuna descriptions are snippets (up to 500 chars); skill counts are lower bounds.",
+      "Excluded 72 Adzuna-predicted or unknown-flag salaries.",
+      "Excluded 28 disclosed salaries with ambiguous pay period."
+    ],
+    "errors": [],
+    "models": [
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash"
+    ],
+    "data_source": "The Adzuna API"
+  }
+}

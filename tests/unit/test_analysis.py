@@ -16,7 +16,7 @@ from talent_scout.services.confidence import (
     skills_confidence,
 )
 from talent_scout.services.demand import compute_demand_metrics
-from talent_scout.services.salary import compute_salary_metrics
+from talent_scout.services.salary import compute_salary_metrics, detect_pay_period_multiplier
 from talent_scout.services.skills import aggregate_skills, filter_hallucinated_skills
 
 
@@ -205,3 +205,138 @@ def test_demand_and_confidence_rules() -> None:
     assert salary_confidence(60, 60, 0.15, 50, 100, 110)[0] is Confidence.MEDIUM
     assert skills_confidence(60, 60, 0.50, 0)[0] is Confidence.MEDIUM
     assert skills_confidence(60, 60, 0.90, 1)[0] is Confidence.MEDIUM
+
+
+def test_aud004_rejects_generic_verbs_and_preserves_legitimate_skills() -> None:
+    """AUD-004: reject generic verbs/duty clauses while preserving legitimate multi-word & technical skills."""
+    p1 = _p(
+        "1",
+        title="Software Engineer",
+        desc=(
+            "Responsible for developing, testing, working, and designing software applications. "
+            "Must know Python, SQL, Software Testing, Test Automation, Design Patterns, and Power BI."
+        ),
+    )
+    p2 = _p(
+        "2",
+        title="ML Engineer",
+        desc="Ability in using ML and Machine Learning; document embedded or distributed software applications.",
+    )
+    p3 = _p("3", title="Analyst", desc="")
+    p4 = _p("4", title="Analyst", desc="SQL")
+
+    raw_1 = [
+        "developing",
+        "test",
+        "testing",
+        "designing software applications",
+        "working",
+        "responsible",
+        "Python",
+        "python",
+        "SQL",
+        "Software Testing",
+        "Test Automation",
+        "Design Patterns",
+        "Power BI",
+    ]
+    raw_2 = [
+        "ability",
+        "using",
+        "ML",
+        "Machine Learning",
+        "document embedded or distributed software applications",
+    ]
+    kept1 = filter_hallucinated_skills(p1, raw_1)
+    kept2 = filter_hallucinated_skills(p2, raw_2)
+    kept3 = filter_hallucinated_skills(p3, ["Python"])
+    kept4 = filter_hallucinated_skills(p4, ["SQL", "developing"])
+
+    assert kept3 == []
+    metrics = aggregate_skills(
+        [p1, p2, p3, p4],
+        [
+            PostingSkills(posting_id="1", skills=kept1),
+            PostingSkills(posting_id="2", skills=kept2),
+            PostingSkills(posting_id="3", skills=kept3),
+            PostingSkills(posting_id="4", skills=kept4),
+        ],
+    )
+    by_name = {s.name: s for s in metrics.skills}
+    for rejected in (
+        "developing",
+        "test",
+        "testing",
+        "designing software applications",
+        "working",
+        "responsible",
+        "ability",
+        "using",
+        "document embedded or distributed software applications",
+    ):
+        assert rejected not in by_name
+
+    for preserved in ("Python", "SQL", "Software Testing", "Test Automation", "Design Patterns", "Power BI", "Machine Learning"):
+        assert preserved in by_name
+
+    assert by_name["SQL"].count == 2
+    assert by_name["SQL"].posting_ids == ["1", "4"]
+    assert by_name["Machine Learning"].count == 1
+    assert metrics.postings_analysed == 4
+    assert metrics.postings_with_skills == 3
+
+
+def test_aud013_salary_range_regex_currency_and_to_separator() -> None:
+    """AUD-013: ranges with currency symbols and 'to' match; stray 't'/'o' chars do not."""
+    # Only salary_min present, so range must capture first bound across '- $100,000'
+    p_usd = _p("1", desc="Pay $80,000 - $100,000 per year.", smin=80_000, smax=None)
+    assert detect_pay_period_multiplier(p_usd) == 1
+
+    # 'to' separator for hourly range
+    p_hr = _p("2", desc="Rate 45 to $55 per hour.", smin=45, smax=None)
+    assert detect_pay_period_multiplier(p_hr) == 2080
+
+    # INR lakh range with rupee symbol
+    p_inr = _p("3", desc="CTC ₹8 lakh – ₹12 lakh per year.", smin=800_000, smax=None)
+    assert detect_pay_period_multiplier(p_inr) == 1
+
+    # Stray 't' should NOT act as a range separator linking 80000 to 100000
+    p_bad_sep = _p("4", desc="80000 t 100000 per year", smin=80_000, smax=None)
+    assert detect_pay_period_multiplier(p_bad_sep) is None
+
+
+def test_aud014_skill_guard_boundaries_and_case_sensitive_go_r() -> None:
+    """AUD-014: .net does not match example.net; lowercase 'go'/'r' do not match Go/R."""
+    p_false = _p(
+        "1",
+        title="Backend Developer",
+        desc="Visit https://example.net to go apply; option r is available.",
+    )
+    assert filter_hallucinated_skills(p_false, [".NET", "Go", "R"]) == []
+
+    p_true = _p(
+        "2",
+        title="Platform Engineer",
+        desc="Experience with .NET Core, Go, Golang, R, and C++.",
+    )
+    kept = filter_hallucinated_skills(p_true, [".NET", "Go", "R", "C++"])
+    assert kept == [".NET", "Go", "R", "C++"]
+
+
+@respx.mock
+def test_mta008_mixed_currency_excluded_and_fx_rejects_bool() -> None:
+    """MTA-008: mixed currencies are never combined into one band; FX rejects JSON booleans."""
+    postings = [
+        _p("1", smin=1_000_000, smax=1_200_000, pred=False, desc="INR 1000000 per annum"),
+        _p("2", smin=120_000, smax=140_000, pred=False, desc="USD 120000 per year"),
+    ]
+    metrics, notes = compute_salary_metrics(postings, source_currency="INR")
+    assert metrics.disclosed_count == 1
+    assert metrics.usable_count == 1
+    assert any("currencies other than INR" in n for n in notes)
+
+    clear_fx_cache()
+    respx.get("https://api.frankfurter.dev/v1/latest").mock(
+        return_value=httpx.Response(200, json={"date": "2026-12-14", "rates": {"USD": True}})
+    )
+    assert get_fx_rate("INR", "USD") is None

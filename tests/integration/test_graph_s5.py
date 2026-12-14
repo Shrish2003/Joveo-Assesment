@@ -149,3 +149,63 @@ def test_t21_one_batch_fails_recorded_without_crashing() -> None:
     assert out["metrics"].skills.failed_batches == 1
     assert out["metrics"].skills.postings_analysed == 100
     assert out["metrics"].skills.postings_with_skills == 50
+
+
+def test_mta005_build_run_config_enforces_max_concurrency(monkeypatch: pytest.MonkeyPatch) -> None:
+    """MTA-005: build_run_config sets max_concurrency=MAX_CONCURRENCY and caps Send concurrency at 3."""
+    import threading
+    import time
+    from talent_scout.config import MAX_CONCURRENCY, build_run_config
+    from talent_scout.graph.nodes import analyse as analyse_node
+
+    cfg = build_run_config("mta005-thread")
+    assert cfg["max_concurrency"] == MAX_CONCURRENCY == 3
+    assert cfg["configurable"] == {"thread_id": "mta005-thread"}
+
+    lock = threading.Lock()
+    active = 0
+    peak = 0
+    orig_extract = analyse_node.extract_batch
+
+    def tracked_extract(state: Any, *, llm: Any = None) -> dict[str, Any]:
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        try:
+            time.sleep(0.02)
+            return orig_extract(state, llm=llm)
+        finally:
+            with lock:
+                active -= 1
+
+    monkeypatch.setattr("talent_scout.graph.builder.extract_batch", tracked_extract)
+
+    @tool(response_format="content_and_artifact")
+    def search_450(
+        what: str,
+        country_code: str,
+        where: str = "",
+        distance_km: int = 25,
+        max_days_old: int = 30,
+        pages: int = 1,
+    ) -> tuple[str, SearchResult]:
+        """Return 450 postings."""
+        postings = [
+            JobPosting(
+                id=f"c-{i}",
+                title=f"Data Analyst {i}",
+                company=f"Company {i % 10}",
+                description="Looking for Python and SQL.",
+            )
+            for i in range(450)
+        ]
+        return ("450 found", SearchResult(query=what, postings=postings, api_total=450))
+
+    graph = build_graph(llm=FakeS5LLM(), search_tool=search_450)
+    out = graph.invoke(
+        {"request": HiringRequest(role="Data Analyst", location="Bangalore", target_postings=450)},
+        cfg,
+    )
+    assert out["metrics"].demand.relevant_postings == 450
+    assert 1 <= peak <= MAX_CONCURRENCY

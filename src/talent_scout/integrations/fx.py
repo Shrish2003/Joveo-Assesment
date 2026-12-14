@@ -52,7 +52,7 @@ def get_fx_rate(
     rates = payload.get("rates") if isinstance(payload, dict) else None
     rate = rates.get(dst) if isinstance(rates, dict) else None
     date_str = payload.get("date") if isinstance(payload, dict) else None
-    if not isinstance(rate, (int, float)) or rate <= 0 or not isinstance(date_str, str):
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)) or rate <= 0 or not isinstance(date_str, str):
         logger.warning("FX lookup %s->%s missing valid rate/date", src, dst)
         return None
 

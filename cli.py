@@ -10,7 +10,7 @@ from typing import Any
 
 from langgraph.types import Command
 
-from talent_scout.config import RECURSION_LIMIT, get_settings
+from talent_scout.config import build_run_config, get_settings
 from talent_scout.graph.builder import build_graph
 from talent_scout.logging_setup import setup_logging
 from talent_scout.schemas.request import HiringRequest, Seniority, WorkMode
@@ -96,10 +96,7 @@ def run_cli(
 
     graph = build_graph(llm=llm, search_tool=search_tool)
     thread_id = str(uuid.uuid4())
-    config = {
-        "configurable": {"thread_id": thread_id},
-        "recursion_limit": RECURSION_LIMIT,
-    }
+    config = build_run_config(thread_id)
 
     out = graph.invoke({"request": request, "review_plan": args.review_plan}, config)
     while "__interrupt__" in out:

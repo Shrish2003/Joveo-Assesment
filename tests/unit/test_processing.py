@@ -8,8 +8,11 @@ from langchain_core.messages import AIMessage, ToolMessage
 
 from langgraph.types import Send
 
+from talent_scout.graph.nodes.process import broaden_search
 from talent_scout.graph.routing import has_results, route_fetch, route_postings, route_tools
 from talent_scout.schemas.posting import JobPosting, SearchResult
+from talent_scout.schemas.request import NormalizedRequest
+from talent_scout.schemas.search import SearchPlan
 from talent_scout.services.dedupe import dedupe_postings, merge_by_id, normalize_company
 from talent_scout.services.relevance import filter_relevant, is_relevant
 
@@ -107,3 +110,38 @@ def test_t10_routing_branches() -> None:
     assert route_postings({"relevant_postings": [], "retry_count": 2}) == "compute_metrics"
     sends = route_postings({"relevant_postings": [JobPosting(id=str(i), title="DA") for i in range(30)], "retry_count": 0})
     assert isinstance(sends, list) and len(sends) == 1 and isinstance(sends[0], Send)
+
+
+def test_aud010_broaden_and_relevance_reject_generic_single_word_role_drift() -> None:
+    """AUD-010: single-word generic broader titles do not admit off-target roles; retry 2 keeps primary role."""
+    active = ["Data Analyst", "Analyst"]
+    assert is_relevant(JobPosting(id="1", title="Data Analyst II"), active) is True
+    assert is_relevant(JobPosting(id="2", title="Process Analyst Human Resource Operations"), active) is False
+    assert is_relevant(JobPosting(id="3", title="Risk Analyst II"), active) is False
+    assert is_relevant(JobPosting(id="4", title="Market Analyst"), active) is False
+
+    # Single-word primary title still works when no multi-word title is present
+    assert is_relevant(JobPosting(id="5", title="Software Engineer"), ["Engineer"]) is True
+
+    plan = SearchPlan(
+        title_variants=["Mid Data Analyst hybrid"],
+        broader_titles=["Analyst", "Business Intelligence Analyst"],
+        country_code="in",
+        where="Bangalore",
+        broader_where="Karnataka",
+    )
+    norm = NormalizedRequest(
+        role_title="Data Analyst",
+        city="Bangalore",
+        region="Karnataka",
+        country_code="in",
+        location_label="Bangalore, India",
+    )
+
+    r1 = broaden_search({"plan": plan, "retry_count": 0})
+    assert "Analyst" not in r1["plan"].title_variants
+    assert "Business Intelligence Analyst" in r1["plan"].title_variants
+
+    r2 = broaden_search({"plan": r1["plan"], "retry_count": 1, "normalized": norm})
+    assert r2["plan"].title_variants[0] == "Data Analyst"
+    assert r2["plan"].where == "Karnataka"

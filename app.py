@@ -9,7 +9,7 @@ import streamlit as st
 from langgraph.types import Command
 from pydantic import ValidationError
 
-from talent_scout.config import RECURSION_LIMIT, get_settings
+from talent_scout.config import build_run_config, get_settings
 from talent_scout.graph.builder import build_graph
 from talent_scout.logging_setup import redact_secrets, setup_logging
 from talent_scout.schemas.request import HiringRequest, Seniority, WorkMode
@@ -34,6 +34,7 @@ def _init_session() -> None:
         "result_state": None,
         "run_error": None,
         "submitted_request": None,
+        "submitted_review_plan": False,
         "role_input": "",
         "location_input": "",
     }
@@ -48,14 +49,12 @@ def _reset_session() -> None:
     st.session_state["result_state"] = None
     st.session_state["run_error"] = None
     st.session_state["submitted_request"] = None
+    st.session_state["submitted_review_plan"] = False
 
 
 def _execute_graph(graph: Any, graph_input: Any, thread_id: str) -> None:
     """Stream graph execution into `st.status`, capturing interrupts or final state."""
-    config = {
-        "configurable": {"thread_id": thread_id},
-        "recursion_limit": RECURSION_LIMIT,
-    }
+    config = build_run_config(thread_id)
     settings = get_settings()
     secrets = (settings.adzuna_app_id, settings.adzuna_app_key, settings.google_api_key)
 
@@ -161,6 +160,7 @@ def main() -> None:
             else:
                 _reset_session()
                 st.session_state["submitted_request"] = req
+                st.session_state["submitted_review_plan"] = review_plan
                 graph = get_compiled_graph()
                 _execute_graph(
                     graph,
@@ -168,8 +168,23 @@ def main() -> None:
                     st.session_state["thread_id"],
                 )
 
+    def _render_retry_button(button_key: str) -> None:
+        saved_req = st.session_state.get("submitted_request")
+        if saved_req is not None and st.button("Retry", key=button_key, type="primary"):
+            saved_rev = bool(st.session_state.get("submitted_review_plan", False))
+            _reset_session()
+            st.session_state["submitted_request"] = saved_req
+            st.session_state["submitted_review_plan"] = saved_rev
+            _execute_graph(
+                get_compiled_graph(),
+                {"request": saved_req, "review_plan": saved_rev},
+                st.session_state["thread_id"],
+            )
+            st.rerun()
+
     if st.session_state.get("run_error"):
         st.error(st.session_state["run_error"])
+        _render_retry_button("retry_after_exception")
 
     interrupt_payload = st.session_state.get("interrupt_payload")
     if isinstance(interrupt_payload, dict):
@@ -187,6 +202,7 @@ def main() -> None:
     if isinstance(result_state, dict):
         if result_state.get("failure"):
             st.error(result_state["failure"])
+            _render_retry_button("retry_after_failure")
         elif result_state.get("brief") is not None:
             norm = result_state.get("normalized")
             country = norm.country_code if norm else "us"

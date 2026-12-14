@@ -15,7 +15,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from talent_scout.config import get_settings
 from talent_scout.graph.state import ScoutState
 from talent_scout.integrations.llm import structured
-from talent_scout.logging_setup import redact_secrets
+from talent_scout.logging_setup import redact_secrets, sanitize_public_url
 from talent_scout.prompts import NARRATIVE_SYSTEM
 from talent_scout.schemas.analysis import Fact, MarketMetrics, OutlookRating
 from talent_scout.schemas.brief import (
@@ -66,7 +66,12 @@ def _extract_numbers(text: str) -> set[str]:
     return nums
 
 
-def build_facts(metrics: MarketMetrics, role: str, location: str) -> list[Fact]:
+def build_facts(
+    metrics: MarketMetrics,
+    role: str,
+    location: str,
+    relevant_ids: list[str] | None = None,
+) -> list[Fact]:
     """Build deterministic Fact objects from MarketMetrics (LLM only phrases these)."""
     d = metrics.demand
     s = metrics.salary
@@ -88,7 +93,11 @@ def build_facts(metrics: MarketMetrics, role: str, location: str) -> list[Fact]:
             category="demand",
             text=vol_text,
             supporting_postings=d.relevant_postings,
-            posting_ids=[p_id for e in d.top_employers for p_id in e.posting_ids][:50],
+            posting_ids=(
+                list(relevant_ids[:50])
+                if relevant_ids is not None
+                else [p_id for e in d.top_employers for p_id in e.posting_ids][:50]
+            ),
             confidence=d_conf,
             confidence_reason=d_reason,
         )
@@ -154,7 +163,7 @@ def build_facts(metrics: MarketMetrics, role: str, location: str) -> list[Fact]:
             f"postings ({sk.coverage:.0%} coverage); top skills: {top_names}."
         )
         sk_ids = list(top_sk.posting_ids)
-        sk_support = sk.postings_with_skills
+        sk_support = top_sk.count
     else:
         sk_conf, sk_reason = skills_confidence(0, d.relevant_postings, sk.coverage, sk.failed_batches)
         sk_text = f"No explicit skills were extracted from {sk.postings_analysed} analysed postings."
@@ -230,11 +239,29 @@ def build_salary_band(
     )
 
 
+def _normalize_title_key(title: str) -> str:
+    cleaned = re.sub(r"\s+", " ", title.strip()).rstrip(".,;:!?-–—/")
+    return cleaned.casefold()
+
+
 def _candidate_titles(postings: list[JobPosting], fallback_role: str) -> list[str]:
-    counts = Counter(p.title.strip() for p in postings if p.title.strip())
-    top = [title for title, _cnt in counts.most_common(5)]
-    if fallback_role and fallback_role not in top:
-        top.append(fallback_role)
+    norm_counts: Counter[str] = Counter()
+    surface_counts: dict[str, Counter[str]] = {}
+    for p in postings:
+        raw = re.sub(r"\s+", " ", p.title.strip())
+        if not raw:
+            continue
+        key = _normalize_title_key(raw)
+        if not key:
+            continue
+        norm_counts[key] += 1
+        surface_counts.setdefault(key, Counter())[raw] += 1
+
+    top = [surface_counts[key].most_common(1)[0][0] for key, _cnt in norm_counts.most_common(5)]
+    if fallback_role:
+        fb_key = _normalize_title_key(fallback_role)
+        if fb_key not in {_normalize_title_key(t) for t in top}:
+            top.append(fallback_role)
     return top or [fallback_role]
 
 
@@ -265,13 +292,21 @@ def write_brief(state: ScoutState, *, llm: Any = None) -> dict[str, Any]:
     candidate_titles = _candidate_titles(relevant, role)
 
     outlook, outlook_notes = compute_hiring_outlook(metrics.demand, target_postings=request.target_postings)
-    facts = build_facts(metrics, role, location)
+    facts = build_facts(metrics, role, location, relevant_ids=[p.id for p in relevant])
     facts_by_id = {f.metric_id: f for f in facts}
 
     all_errors = [*state.get("errors", []), *state.get("batch_errors", [])]
+    unresolved_errors = [
+        err for err in state.get("errors", []) if not err.startswith("fetch_agent model error:")
+    ]
     status = (
         "limited_data"
-        if (metrics.demand.relevant_postings < settings.min_relevant_postings or bool(all_errors))
+        if (
+            metrics.demand.relevant_postings < settings.min_relevant_postings
+            or metrics.skills.failed_batches > 0
+            or bool(state.get("batch_errors"))
+            or bool(unresolved_errors)
+        )
         else "complete"
     )
 
@@ -346,7 +381,7 @@ def write_brief(state: ScoutState, *, llm: Any = None) -> dict[str, Any]:
             title=p.title,
             company=p.company,
             location=p.location_label or location,
-            url=p.redirect_url if p.redirect_url.startswith(("https://", "http://")) else "",
+            url=sanitize_public_url(p.redirect_url),
             created=p.created,
         )
         for p in relevant[:25]

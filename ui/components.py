@@ -6,7 +6,9 @@ from typing import Any
 
 import pandas as pd
 import streamlit as st
+from pydantic import ValidationError
 
+from talent_scout.logging_setup import sanitize_public_url
 from talent_scout.schemas.brief import MarketBrief
 from talent_scout.schemas.search import SearchPlan
 
@@ -89,10 +91,16 @@ def render_plan_review_form(payload: dict[str, Any]) -> dict[str, Any] | None:
     st.subheader("Review Search Plan")
     with st.form(key="plan_review_form"):
         titles_text = st.text_area(
-            "Title variants (one per line)",
+            "Title variants (one per line, 1-8 allowed)",
             value="\n".join(plan_dict.get("title_variants", [])),
+            key="plan_review_titles",
+            help="Enter between 1 and 8 job title variants, one per line.",
         )
-        where_val = st.text_input("Location filter (leave blank for country-wide)", value=plan_dict.get("where", ""))
+        where_val = st.text_input(
+            "Location filter (leave blank for country-wide)",
+            value=plan_dict.get("where", ""),
+            key="plan_review_where",
+        )
         col1, col2 = st.columns(2)
         approve = col1.form_submit_button("Approve Plan", type="primary")
         apply_edit = col2.form_submit_button("Save & Run Edited Plan")
@@ -100,13 +108,26 @@ def render_plan_review_form(payload: dict[str, Any]) -> dict[str, Any] | None:
             return {"action": "approve"}
         if apply_edit:
             variants = [line.strip() for line in titles_text.splitlines() if line.strip()]
-            edited = SearchPlan.model_validate(
-                {
-                    **plan_dict,
-                    "title_variants": variants or plan_dict.get("title_variants", ["Role"]),
-                    "where": where_val.strip(),
-                }
-            )
+            if not variants:
+                st.error("Please enter at least 1 non-empty title variant (maximum 8).")
+                return None
+            if len(variants) > 8:
+                st.error(
+                    f"Too many title variants ({len(variants)} entered). "
+                    "Please enter at most 8 title variants (one per line)."
+                )
+                return None
+            try:
+                edited = SearchPlan.model_validate(
+                    {
+                        **plan_dict,
+                        "title_variants": variants,
+                        "where": where_val.strip(),
+                    }
+                )
+            except ValidationError as exc:
+                st.error(f"Invalid search plan: {exc.errors()[0]['msg']}")
+                return None
             return {"action": "edit", "plan": edited.model_dump()}
     return None
 
@@ -194,7 +215,7 @@ def render_brief(brief: MarketBrief, brief_markdown: str, country_code: str = "u
                 "Title": ev.title,
                 "Company": ev.company or "Unnamed",
                 "Location": ev.location,
-                "URL": ev.url if ev.url.startswith(("https://", "http://")) else "",
+                "URL": sanitize_public_url(ev.url),
             }
             for ev in brief.evidence[:25]
         ]

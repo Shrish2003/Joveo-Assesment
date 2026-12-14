@@ -9,6 +9,7 @@ from langchain_core.runnables import RunnableLambda
 from langchain_core.tools import tool
 
 from talent_scout.graph.builder import build_graph
+from talent_scout.graph.nodes.process import process_postings
 from talent_scout.schemas import (
     BatchExtraction,
     BriefNarrative,
@@ -17,6 +18,7 @@ from talent_scout.schemas import (
     JobPosting,
     NormalizedRequest,
     PlanDraft,
+    SearchPlan,
     SearchResult,
 )
 
@@ -227,3 +229,112 @@ def test_t39_fallback_search_and_all_searches_failed() -> None:
     assert "All job searches failed" in out["failure"]
     assert out["raw_postings"] == []
     assert any("The model produced no search" in a for a in out["assumptions"])
+
+
+def test_aud009_api_total_updates_from_zero_on_broaden() -> None:
+    """AUD-009: api_total updates from 0 when a later healthy search returns >0 matches, and preserves first >0."""
+    plan = SearchPlan(title_variants=["Data Analyst"], country_code="in", where="Bangalore")
+
+    # 1. Attempt 0 returns 0 matches -> api_total == 0
+    s1 = process_postings(
+        {
+            "plan": plan,
+            "retry_count": 0,
+            "fallback_results": [SearchResult(query="Mid Data Analyst", postings=[], api_total=0)],
+        }
+    )
+    assert s1["api_total"] == 0
+
+    # 2. Broaden retry returns 150 matches -> api_total updates from 0 to 150
+    p1 = JobPosting(id="1", title="Data Analyst")
+    s2 = process_postings(
+        {
+            "plan": plan,
+            "retry_count": 1,
+            "api_total": s1["api_total"],
+            "raw_postings": s1["raw_postings"],
+            "fallback_results": [SearchResult(query="Data Analyst", postings=[p1], api_total=150)],
+        }
+    )
+    assert s2["api_total"] == 150
+
+    # 3. Subsequent search returning 40 does not overwrite first positive 150
+    s3 = process_postings(
+        {
+            "plan": plan,
+            "retry_count": 2,
+            "api_total": s2["api_total"],
+            "raw_postings": s2["raw_postings"],
+            "fallback_results": [SearchResult(query="BI Analyst", postings=[], api_total=40)],
+        }
+    )
+    assert s3["api_total"] == 150
+
+
+def test_mta007_dedupes_fallback_assumption_and_handles_empty_results_with_errors() -> None:
+    """MTA-007: fallback_search dedupes repeated assumptions; empty results + prior errors sets failure while healthy empty succeeds."""
+    from talent_scout.graph.nodes.fetch import fallback_search
+
+    @tool(response_format="content_and_artifact")
+    def empty_ok_search(
+        what: str,
+        country_code: str,
+        where: str = "",
+        distance_km: int = 25,
+        max_days_old: int = 30,
+        pages: int = 1,
+    ) -> tuple[str, SearchResult]:
+        """Return empty healthy SearchResult."""
+        return ("0 found", SearchResult(query=what, postings=[], api_total=0))
+
+    plan = SearchPlan(title_variants=["Data Analyst"], country_code="in", where="Bangalore")
+    fb1 = fallback_search({"plan": plan, "assumptions": []}, search_tool=empty_ok_search)
+    assert len(fb1["assumptions"]) == 1
+    fb2 = fallback_search({"plan": plan, "assumptions": fb1["assumptions"]}, search_tool=empty_ok_search)
+    assert fb2["assumptions"] == []
+
+    # Healthy empty search result -> all_failed is False (no failure key)
+    healthy_empty = process_postings(
+        {
+            "plan": plan,
+            "retry_count": 0,
+            "fallback_results": [SearchResult(query="Data Analyst", postings=[], api_total=0)],
+        }
+    )
+    assert "failure" not in healthy_empty
+
+    # Empty results list combined with prior search/model errors -> all_failed sets failure
+    errored_empty = process_postings(
+        {
+            "plan": plan,
+            "retry_count": 0,
+            "errors": ["fetch_agent model error: timeout"],
+        }
+    )
+    assert "All job searches failed" in errored_empty["failure"]
+
+
+def test_final_audit_api_total_updates_from_small_positive_on_broaden() -> None:
+    """api_total tracks the max healthy Adzuna count so narrow initial count (e.g. 1) updates on broaden."""
+    plan = SearchPlan(title_variants=["Data Analyst"], country_code="in", where="Bangalore")
+    s1 = process_postings(
+        {
+            "plan": plan,
+            "retry_count": 0,
+            "fallback_results": [SearchResult(query="Mid Data Analyst hybrid", postings=[], api_total=1)],
+        }
+    )
+    assert s1["api_total"] == 1
+
+    s2 = process_postings(
+        {
+            "plan": plan,
+            "retry_count": 2,
+            "api_total": s1["api_total"],
+            "raw_postings": s1["raw_postings"],
+            "fallback_results": [
+                SearchResult(query="Data Analyst", postings=[JobPosting(id="1", title="Data Analyst")], api_total=198)
+            ],
+        }
+    )
+    assert s2["api_total"] == 198

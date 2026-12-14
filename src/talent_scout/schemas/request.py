@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from talent_scout.config import SUPPORTED_COUNTRIES as _SUPPORTED_COUNTRY_MAP
+
 
 class Seniority(str, Enum):
     ANY = "any"
@@ -23,10 +25,7 @@ class WorkMode(str, Enum):
     ONSITE = "onsite"
 
 
-SUPPORTED_COUNTRIES = {
-    "at", "au", "be", "br", "ca", "ch", "de", "es", "fr", "gb",
-    "in", "it", "mx", "nl", "nz", "pl", "sg", "us", "za",
-}
+SUPPORTED_COUNTRIES = set(_SUPPORTED_COUNTRY_MAP)
 
 
 class HiringRequest(BaseModel):

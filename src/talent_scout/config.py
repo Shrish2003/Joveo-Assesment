@@ -100,3 +100,12 @@ def validate_required_keys(settings: Settings) -> None:
 def get_settings() -> Settings:
     """Return cached Settings instance."""
     return Settings()
+
+
+def build_run_config(thread_id: str) -> dict[str, object]:
+    """Build LangGraph RunnableConfig with thread_id, recursion_limit, and max_concurrency."""
+    return {
+        "configurable": {"thread_id": thread_id},
+        "recursion_limit": RECURSION_LIMIT,
+        "max_concurrency": MAX_CONCURRENCY,
+    }

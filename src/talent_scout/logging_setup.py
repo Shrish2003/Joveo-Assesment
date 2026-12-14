@@ -4,12 +4,32 @@ from __future__ import annotations
 
 import logging
 import re
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 _QUERY_SECRET_RE = re.compile(
     r"((?:app_id|app_key|api_key|key)=)([^&\s'\"]+)",
     re.IGNORECASE,
 )
 _GOOGLE_KEY_RE = re.compile(r"AIza[0-9A-Za-z_-]{20,}")
+_STRIPPED_URL_PARAMS = frozenset(
+    {"app_id", "app_key", "api_key", "key", "token", "secret", "utm_source"}
+)
+
+
+def sanitize_public_url(url: str) -> str:
+    """Allow only http(s) URLs and strip credential/identifier query parameters."""
+    stripped = url.strip()
+    if not stripped.startswith(("https://", "http://")):
+        return ""
+    parts = urlsplit(stripped)
+    filtered_query = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if k.lower() not in _STRIPPED_URL_PARAMS
+    ]
+    return urlunsplit(
+        (parts.scheme, parts.netloc, parts.path, urlencode(filtered_query), parts.fragment)
+    )
 
 
 def redact_secrets(text: str, extra_secrets: tuple[str, ...] = ()) -> str:
@@ -32,19 +52,8 @@ class SecretRedactingFilter(logging.Filter):
         self._secrets = secrets
 
     def filter(self, record: logging.LogRecord) -> bool:
-        if isinstance(record.msg, str):
-            record.msg = redact_secrets(record.msg, self._secrets)
-        if record.args:
-            if isinstance(record.args, tuple):
-                record.args = tuple(
-                    redact_secrets(arg, self._secrets) if isinstance(arg, str) else arg
-                    for arg in record.args
-                )
-            elif isinstance(record.args, dict):
-                record.args = {
-                    k: redact_secrets(v, self._secrets) if isinstance(v, str) else v
-                    for k, v in record.args.items()
-                }
+        record.msg = redact_secrets(record.getMessage(), self._secrets)
+        record.args = None
         return True
 
 

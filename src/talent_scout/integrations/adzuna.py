@@ -22,7 +22,7 @@ from talent_scout.config import (
     Settings,
     get_settings,
 )
-from talent_scout.logging_setup import redact_secrets
+from talent_scout.logging_setup import redact_secrets, sanitize_public_url
 from talent_scout.schemas.posting import JobPosting, SearchResult
 
 logger = logging.getLogger(__name__)
@@ -50,12 +50,12 @@ class _TerminalAdzunaError(Exception):
 
 
 def _clean_text(value: Any) -> str:
-    """Strip HTML tags/entities and collapse whitespace."""
+    """Strip HTML tags first, then unescape HTML entities and collapse whitespace."""
     if not isinstance(value, str):
         return ""
-    unescaped = html.unescape(value)
-    stripped = _HTML_TAG_RE.sub(" ", unescaped)
-    return " ".join(stripped.split())
+    stripped = _HTML_TAG_RE.sub(" ", value)
+    unescaped = html.unescape(stripped)
+    return " ".join(unescaped.split())
 
 
 def _parse_created(value: Any) -> datetime | None:
@@ -130,7 +130,7 @@ def map_adzuna_posting(raw: dict[str, Any], query: str) -> JobPosting | None:
         location_area=location_area,
         description=_clean_text(raw.get("description")),
         created=_parse_created(raw.get("created")),
-        redirect_url=str(raw.get("redirect_url") or ""),
+        redirect_url=sanitize_public_url(str(raw.get("redirect_url") or "")),
         salary_min=salary_min,
         salary_max=salary_max,
         salary_is_predicted=_parse_predicted(raw.get("salary_is_predicted")),

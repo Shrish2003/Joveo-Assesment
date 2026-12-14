@@ -27,35 +27,81 @@ from talent_scout.schemas.request import (
 logger = logging.getLogger(__name__)
 
 
+_VAGUE_ANSWERS: frozenset[str] = frozenset(
+    {
+        "",
+        "(no answer)",
+        "any",
+        "not sure",
+        "unsure",
+        "unknown",
+        "none",
+        "n/a",
+        "na",
+        "don't know",
+        "dont know",
+        "no preference",
+    }
+)
+
+_COUNTRY_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "in": ("india", "bangalore", "bengaluru", "mumbai", "delhi", "hyderabad", "pune", "chennai"),
+    "gb": ("united kingdom", "uk", "britain", "england", "london", "manchester", "birmingham"),
+    "de": ("germany", "deutschland", "berlin", "munich", "frankfurt", "hamburg"),
+    "ca": ("canada", "toronto", "vancouver", "montreal", "ottawa"),
+    "au": ("australia", "sydney", "melbourne", "brisbane", "perth"),
+    "nz": ("new zealand", "auckland", "wellington"),
+    "sg": ("singapore",),
+    "fr": ("france", "paris", "lyon"),
+    "nl": ("netherlands", "holland", "amsterdam", "rotterdam"),
+    "ch": ("switzerland", "zurich", "geneva"),
+    "at": ("austria", "vienna"),
+    "be": ("belgium", "brussels"),
+    "es": ("spain", "madrid", "barcelona"),
+    "it": ("italy", "milan", "rome"),
+    "pl": ("poland", "warsaw", "krakow"),
+    "br": ("brazil", "brasil", "sao paulo", "rio"),
+    "mx": ("mexico", "mexico city", "guadalajara"),
+    "za": ("south africa", "johannesburg", "cape town"),
+    "us": ("united states", "usa", "us", "texas", "austin", "new york", "california", "seattle"),
+}
+
+
+def _infer_country_code(location: str) -> str:
+    """Infer a supported ISO alpha-2 country code from a location string."""
+    loc_lower = f" {location.lower()} "
+    for code, keywords in _COUNTRY_KEYWORDS.items():
+        if any(f" {kw} " in loc_lower or kw in loc_lower.replace(",", " ") for kw in keywords):
+            if code in SUPPORTED_COUNTRIES:
+                return code
+    tail = location.strip().rsplit(",", 1)[-1].strip().lower()
+    if tail in SUPPORTED_COUNTRIES:
+        return tail
+    return "us"
+
+
 def _fallback_normalized(request: HiringRequest, qa_log: list[QA]) -> NormalizedRequest | None:
     """Build a best-effort NormalizedRequest after max clarification rounds if possible."""
     role = request.role.strip()
     location = request.location.strip()
     for entry in qa_log:
         ans = entry.answer.strip()
-        if not ans or ans == "(no answer)":
+        if ans.lower() in _VAGUE_ANSWERS:
             continue
         q_lower = entry.question.lower()
-        if any(tok in q_lower for tok in ("role", "engineer", "title", "kind", "which")):
+        if any(tok in q_lower for tok in ("city", "location", "where", "country", "state", "region")):
+            location = ans
+        elif any(tok in q_lower for tok in ("role", "engineer", "title", "kind", "type", "position", "job")):
             if not role or len(role.split()) == 1:
                 role = f"{ans} {role}".strip() if role and ans.lower() not in role.lower() else ans
-        elif any(tok in q_lower for tok in ("city", "location", "where", "country", "state")):
-            location = ans
 
     if len(role) < 2 or not location:
         return None
 
-    loc_lower = location.lower()
-    country_code = "us"
-    if any(tok in loc_lower for tok in ("india", "bangalore", "bengaluru", "mumbai", "delhi", "hyderabad", "pune")):
-        country_code = "in"
-    elif any(tok in loc_lower for tok in ("uk", "london", "manchester", "britain")):
-        country_code = "gb"
-
     return NormalizedRequest(
         role_title=role,
         city=location.split(",")[0].strip(),
-        country_code=country_code,
+        country_code=_infer_country_code(location),
         location_label=location,
         seniority=request.seniority,
         work_mode=request.work_mode,
@@ -65,6 +111,9 @@ def _fallback_normalized(request: HiringRequest, qa_log: list[QA]) -> Normalized
 def assess_request(state: ScoutState, *, llm: Any = None) -> dict[str, Any]:
     """Read `request`, `qa_log`, `clarification_round`; write `normalized`, `pending_questions`, `assumptions`, or `failure`."""
     request = state["request"]
+    if not request.role.strip() and not request.location.strip():
+        return {"failure": "Hiring request must include at least a target job role or location."}
+
     qa_log = state.get("qa_log", [])
     current_round = state.get("clarification_round", 0)
     prompt_round = min(current_round + 1, MAX_CLARIFICATION_ROUNDS)

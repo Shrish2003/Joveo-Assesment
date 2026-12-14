@@ -80,6 +80,21 @@ def test_t02_mapping_skips_bad_records_and_normalizes_salary() -> None:
     assert p.salary_is_predicted is None
 
 
+def test_aud012_clean_text_preserves_escaped_comparisons_and_strips_tags() -> None:
+    """AUD-012: strip HTML tags before unescaping so &lt; ... &gt; comparisons are preserved."""
+    p = map_adzuna_posting(
+        {
+            "id": "1001",
+            "title": "<b>Data Analyst</b> &amp; BI",
+            "description": "<p>Requires &lt; 5 years exp and &gt; 2 projects; Python &amp; SQL</p>",
+        },
+        query="data analyst",
+    )
+    assert p is not None
+    assert p.title == "Data Analyst & BI"
+    assert p.description == "Requires < 5 years exp and > 2 projects; Python & SQL"
+
+
 @respx.mock
 def test_t02_pagination_and_caching() -> None:
     """T-02: multi-page fetch stops on short page and caches identical requests."""
@@ -265,3 +280,17 @@ def test_t03_search_jobs_tool_contract_and_clamping(monkeypatch: pytest.MonkeyPa
     )
     assert "cannot be empty" in empty_msg.content
     assert empty_msg.artifact.error == "http_error"
+
+
+@respx.mock
+def test_mta008_429_retry_exhaustion(monkeypatch: pytest.MonkeyPatch) -> None:
+    """MTA-008: repeated HTTP 429 exhausts ADZUNA_MAX_ATTEMPTS (3) and returns rate_limited."""
+    monkeypatch.setattr("talent_scout.integrations.adzuna.time.sleep", lambda _s: None)
+    route = respx.get("https://api.adzuna.com/v1/api/jobs/in/search/1").mock(
+        return_value=httpx.Response(429, headers={"Retry-After": "1"})
+    )
+    client = AdzunaClient(settings=_test_settings())
+    res = client.search(country_code="in", what="Data Analyst", where="Bangalore", pages=1)
+    assert len(route.calls) == 3
+    assert res.error == "rate_limited"
+    assert res.postings == []

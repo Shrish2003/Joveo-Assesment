@@ -12,6 +12,7 @@ from langchain_core.tools import tool
 from langgraph.types import Command
 
 from talent_scout.graph.builder import build_checkpointer, build_graph
+from talent_scout.graph.nodes.clarify import _fallback_normalized
 from talent_scout.graph.routing import route_clarity
 from talent_scout.schemas import (
     QA,
@@ -367,8 +368,35 @@ def test_t15_vague_answer_twice_caps_at_round_2() -> None:
     done = graph.invoke(Command(resume={"answers": {"q1": "not sure"}}), cfg)
     assert "__interrupt__" not in done
     assert done["clarification_round"] == 2
-    assert done["normalized"].role_title == "not sure Engineer"
+    assert done["normalized"].role_title == "Engineer"
     assert any("2 clarification rounds" in a for a in done["assumptions"])
+
+
+def test_aud008_fallback_normalized_which_city_vague_and_countries() -> None:
+    """AUD-008: ignore vague answers, match location before 'which', and infer supported country codes."""
+    req = HiringRequest(role="Engineer", location="Texas")
+    qa = [
+        QA(round=1, question="Which city in Texas?", answer="Austin"),
+        QA(round=2, question="Which kind of engineer?", answer="any"),
+    ]
+    norm = _fallback_normalized(req, qa)
+    assert norm is not None
+    assert norm.role_title == "Engineer"
+    assert norm.city == "Austin"
+    assert norm.location_label == "Austin"
+    assert norm.country_code == "us"
+
+    for loc, expected_code in [
+        ("Berlin, Germany", "de"),
+        ("Toronto, Canada", "ca"),
+        ("Sydney, Australia", "au"),
+        ("Singapore", "sg"),
+        ("Bangalore, India", "in"),
+        ("London, UK", "gb"),
+    ]:
+        n = _fallback_normalized(HiringRequest(role="Data Analyst", location=loc), [])
+        assert n is not None
+        assert n.country_code == expected_code
 
 
 def test_unsupported_country_and_llm_fallbacks_and_routing() -> None:
@@ -432,3 +460,25 @@ def test_unsupported_country_and_llm_fallbacks_and_routing() -> None:
         cfg_rev,
     )
     assert resumed["plan"].title_variants == ["Analytics Engineer"]
+
+
+def test_mta007_blank_role_and_location_skips_llm_and_fails_cleanly() -> None:
+    """MTA-007: blank role and location fails cleanly without calling Gemini or entering planning."""
+    class _ForbiddenLLM:
+        def with_structured_output(self, _schema: type) -> RunnableLambda:
+            def _boom(_m: Any) -> Any:
+                raise AssertionError("LLM must not be called when both role and location are blank")
+
+            return RunnableLambda(_boom)
+
+        def bind_tools(self, _tools: Any) -> RunnableLambda:
+            return RunnableLambda(lambda _m: AIMessage(content=""))
+
+    g = build_graph(llm=_ForbiddenLLM(), search_tool=_offline_search_tool)
+    out = g.invoke(
+        {"request": HiringRequest(role="   ", location="")},
+        {"configurable": {"thread_id": "mta007-blank"}},
+    )
+    assert "role or location" in out["failure"]
+    assert "normalized" not in out
+    assert "plan" not in out

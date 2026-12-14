@@ -222,3 +222,134 @@ def test_t12_and_t38_markdown_sections_and_missing_data_brief() -> None:
         assert heading in md
     assert "javascript:" not in md
     assert "https://adzuna.in/jobs/2" in md
+
+
+def test_aud011_skills_fact_supporting_postings_matches_confidence_and_ids() -> None:
+    """AUD-011: skills.top supporting_postings equals top_sk.count, len(posting_ids), and n in confidence_reason."""
+    metrics = MarketMetrics(
+        demand=_demand(40, 18),
+        salary=SalaryMetrics(
+            currency="INR",
+            disclosed_count=0,
+            usable_count=0,
+            disclosure_rate=0.0,
+            predicted_excluded=0,
+            ambiguous_period_excluded=0,
+            implausible_excluded=0,
+            sufficient=False,
+        ),
+        skills=SkillMetrics(
+            skills=[
+                SkillStat(name="SQL", count=5, share=0.125, posting_ids=["1", "2", "3", "4", "5"]),
+                SkillStat(name="Python", count=3, share=0.075, posting_ids=["6", "7", "8"]),
+            ],
+            postings_analysed=40,
+            postings_with_skills=15,
+            coverage=15 / 40,
+        ),
+    )
+    facts = {f.metric_id: f for f in build_facts(metrics, "Data Analyst", "Bangalore")}
+    sk_fact = facts["skills.top"]
+    assert sk_fact.supporting_postings == 5
+    assert len(sk_fact.posting_ids) == 5
+    assert "n=5" in sk_fact.confidence_reason
+
+    # Zero-skills boundary
+    empty_metrics = metrics.model_copy(
+        update={
+            "skills": SkillMetrics(
+                skills=[],
+                postings_analysed=40,
+                postings_with_skills=0,
+                coverage=0.0,
+            )
+        }
+    )
+    empty_fact = {f.metric_id: f for f in build_facts(empty_metrics, "Data Analyst", "Bangalore")}["skills.top"]
+    assert empty_fact.supporting_postings == 0
+    assert empty_fact.posting_ids == []
+    assert "n=0" in empty_fact.confidence_reason
+
+
+def test_mta006_status_evidence_ids_and_normalized_candidate_titles() -> None:
+    """MTA-006: recovered fetch error keeps complete status, demand.volume includes non-top-10 IDs, and titles normalize."""
+    from talent_scout.graph.nodes.write_brief import _candidate_titles
+    from talent_scout.schemas.search import SearchAttempt
+
+    # 1. Normalized candidate titles merge casing/whitespace/punctuation variants without merging distinct roles
+    postings = [
+        JobPosting(id=f"p-{i}", title=title, company=f"Employer {i}")
+        for i, title in enumerate(
+            [
+                "Data Analyst",
+                "data analyst",
+                "  Data   Analyst! ",
+                "Senior Data Analyst",
+                "BI Analyst",
+            ],
+            start=1,
+        )
+    ]
+    titles = _candidate_titles(postings, "data analyst")
+    assert titles[0] == "Data Analyst"
+    assert len([t for t in titles if t.lower() == "data analyst"]) == 1
+    assert "Senior Data Analyst" in titles
+    assert "BI Analyst" in titles
+
+    # 2. demand.volume includes non-top-10 employer posting IDs & recovered fetch_agent error keeps status="complete"
+    extra_postings = [JobPosting(id=f"e-{i}", title="Data Analyst", company=f"SmallCo {i}") for i in range(40)]
+    metrics = MarketMetrics(
+        demand=_demand(40, 40),
+        salary=SalaryMetrics(
+            currency="INR",
+            disclosed_count=0,
+            usable_count=0,
+            disclosure_rate=0.0,
+            predicted_excluded=0,
+            ambiguous_period_excluded=0,
+            implausible_excluded=0,
+            sufficient=False,
+        ),
+        skills=SkillMetrics(skills=[], postings_analysed=40, postings_with_skills=0, coverage=0.0),
+    )
+
+    class _LLM:
+        def with_structured_output(self, _schema: type) -> RunnableLambda:
+            return RunnableLambda(
+                lambda _m: BriefNarrative(
+                    summary="Found 40 relevant postings in Bangalore across 40 named employers.",
+                    insights=[InsightDraft(metric_id="demand.volume", statement="Found 40 relevant postings.")],
+                    suggested_title="Data Analyst",
+                )
+            )
+
+    res = write_brief(
+        {
+            "request": HiringRequest(role="Data Analyst", location="Bangalore"),
+            "normalized": NormalizedRequest(
+                role_title="Data Analyst",
+                city="Bangalore",
+                country_code="in",
+                location_label="Bangalore, India",
+            ),
+            "relevant_postings": extra_postings,
+            "metrics": metrics,
+            "errors": ["fetch_agent model error: transient timeout"],
+            "search_attempts": [
+                SearchAttempt(
+                    attempt=1,
+                    queries=["Data Analyst"],
+                    change="initial search",
+                    cumulative_relevant=40,
+                )
+            ],
+        },
+        llm=_LLM(),
+    )
+    brief: MarketBrief = res["brief"]
+    assert brief.status == "complete"
+    assert "fetch_agent model error: transient timeout" in brief.run_notes.errors
+    vol_insight = next(ins for ins in brief.insights if ins.metric_id == "demand.volume")
+    assert vol_insight.supporting_postings == 40
+    assert len(vol_insight.evidence_posting_ids) == 40
+    assert "e-39" in vol_insight.evidence_posting_ids

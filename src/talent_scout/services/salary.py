@@ -30,7 +30,7 @@ _PERIOD_PATTERNS: list[tuple[str, int, re.Pattern[str]]] = [
 
 _AMOUNT_NEAR_MARKER_RE = re.compile(
     r"(\d[\d,]*(?:\.\d+)?)\s*(k|lakh|lakhs|lac|lacs)?\s*"
-    r"(?:[-–to]+\s*\d[\d,]*(?:\.\d+)?\s*(?:k|lakh|lakhs|lac|lacs)?\s*)?"
+    r"(?:(?:[-–]|\bto\b)\s*(?:[$£€₹]\s*|(?:USD|INR|GBP|EUR|CAD|AUD)\s+)?\d[\d,]*(?:\.\d+)?\s*(?:k|lakh|lakhs|lac|lacs)?\s*)?"
     r"(?:per\s+hour|/hr|/hour|an\s+hour|hourly|"
     r"per\s+month|/month|/mo|pcm|a\s+month|monthly|"
     r"per\s+year|per\s+annum|p\.a\.|lpa|/year|/yr|annually|a\s+year)",
@@ -115,6 +115,34 @@ def _is_plausible(annual_value: float, currency: str) -> bool:
     return low <= annual_value <= high
 
 
+_EXPLICIT_CURRENCY_RE = re.compile(
+    r"(?:(₹)\s*\d|(£)\s*\d|(€)\s*\d|(\$)\s*\d|\b(USD|INR|GBP|EUR|CAD|AUD)\s*\d)",
+    re.IGNORECASE,
+)
+
+
+def _detect_explicit_currency(posting: JobPosting, src_curr: str) -> str | None:
+    text = f"{posting.title} {posting.description}"
+    found: set[str] = set()
+    for m in _EXPLICIT_CURRENCY_RE.finditer(text):
+        rs, gbp, eur, usd_sym, code = m.groups()
+        if rs:
+            found.add("INR")
+        elif gbp:
+            found.add("GBP")
+        elif eur:
+            found.add("EUR")
+        elif usd_sym and src_curr not in {"USD", "CAD", "AUD", "NZD", "SGD"}:
+            found.add("USD")
+        elif code:
+            found.add(code.upper())
+    if len(found) == 1:
+        only = next(iter(found))
+        if only != src_curr:
+            return only
+    return None
+
+
 def compute_salary_metrics(
     relevant_postings: list[JobPosting],
     source_currency: str,
@@ -128,15 +156,24 @@ def compute_salary_metrics(
     notes: list[str] = []
 
     predicted_excluded = 0
+    mismatched_currency = 0
     disclosed: list[JobPosting] = []
     for posting in relevant_postings:
         has_sal = posting.salary_min is not None or posting.salary_max is not None
         if not has_sal:
             continue
+        if _detect_explicit_currency(posting, src_curr) is not None:
+            mismatched_currency += 1
+            continue
         if posting.salary_is_predicted is False:
             disclosed.append(posting)
         else:
             predicted_excluded += 1
+
+    if mismatched_currency > 0:
+        notes.append(
+            f"Excluded {mismatched_currency} salary posting(s) in currencies other than {src_curr}."
+        )
 
     ambiguous_excluded = 0
     implausible_excluded = 0

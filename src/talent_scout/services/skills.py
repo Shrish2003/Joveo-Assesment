@@ -10,6 +10,80 @@ from talent_scout.schemas.posting import JobPosting
 
 _TRAILING_NOISE_RE = re.compile(r"\b(?:skills?|experience)\s*$", re.IGNORECASE)
 _TRAILING_PUNCT_RE = re.compile(r"[.,;:!?]+$")
+_MAX_SKILL_WORDS = 4
+
+_GENERIC_STANDALONE_TERMS: frozenset[str] = frozenset(
+    {
+        "ability",
+        "analyze",
+        "analyzing",
+        "analysing",
+        "build",
+        "building",
+        "collaborate",
+        "collaborating",
+        "create",
+        "creating",
+        "deliver",
+        "delivering",
+        "design",
+        "designing",
+        "develop",
+        "developing",
+        "document",
+        "documenting",
+        "experience",
+        "good",
+        "implement",
+        "implementing",
+        "knowledge",
+        "maintain",
+        "maintaining",
+        "manage",
+        "managing",
+        "preferred",
+        "qualification",
+        "qualifications",
+        "required",
+        "responsibilities",
+        "responsibility",
+        "responsible",
+        "role",
+        "skill",
+        "skills",
+        "strong",
+        "support",
+        "supporting",
+        "team",
+        "teams",
+        "test",
+        "testing",
+        "understanding",
+        "use",
+        "using",
+        "work",
+        "working",
+    }
+)
+
+_DUTY_LEAD_VERBS: frozenset[str] = frozenset(
+    {
+        "building",
+        "collaborating",
+        "creating",
+        "delivering",
+        "designing",
+        "developing",
+        "document",
+        "documenting",
+        "implementing",
+        "maintaining",
+        "managing",
+        "supporting",
+        "using",
+        "working",
+    }
+)
 
 _ALIAS_TO_CANONICAL: dict[str, str] = {
     "postgres": "PostgreSQL",
@@ -61,10 +135,27 @@ def clean_skill_key(raw: str) -> str:
     return text
 
 
-def normalize_skill(raw: str) -> tuple[str, str]:
-    """Return `(canonical_key, display_name)` for a raw skill string."""
-    cleaned = clean_skill_key(raw)
+def is_non_skill_phrase(cleaned: str) -> bool:
+    """Return True if `cleaned` is a generic standalone verb, filler, or duty clause."""
     if not cleaned:
+        return True
+    low = cleaned.lower()
+    if low in _ALIAS_TO_CANONICAL:
+        return False
+    words = low.split()
+    if len(words) > _MAX_SKILL_WORDS:
+        return True
+    if low in _GENERIC_STANDALONE_TERMS:
+        return True
+    if len(words) > 1 and words[0] in _DUTY_LEAD_VERBS:
+        return True
+    return False
+
+
+def normalize_skill(raw: str) -> tuple[str, str]:
+    """Return `(canonical_key, display_name)` for a raw skill string, or `('', '')` if rejected."""
+    cleaned = clean_skill_key(raw)
+    if is_non_skill_phrase(cleaned):
         return ("", "")
     low = cleaned.lower()
     if low in _ALIAS_TO_CANONICAL:
@@ -73,19 +164,27 @@ def normalize_skill(raw: str) -> tuple[str, str]:
     return (low, cleaned)
 
 
-def _term_in_text(term: str, text_lower: str) -> bool:
-    """Check if `term` literally appears in `text_lower` with safe boundary matching."""
+_CASE_SENSITIVE_TERMS = frozenset({"go", "r"})
+
+
+def _term_in_text(term: str, raw_text: str, text_lower: str) -> bool:
+    """Check if `term` literally appears with word-boundary and Go/R case guards."""
     t = term.lower().strip()
     if not t:
         return False
-    if re.search(r"[^\w\s]", t):
-        return t in text_lower
-    return bool(re.search(rf"\b{re.escape(t)}\b", text_lower))
+    if t in _CASE_SENSITIVE_TERMS:
+        upper = t.upper()
+        title = t.capitalize()
+        return bool(
+            re.search(rf"(?<!\w)(?:{re.escape(title)}|{re.escape(upper)})(?!\w)", raw_text)
+        )
+    return bool(re.search(rf"(?<!\w){re.escape(t)}(?!\w)", text_lower))
 
 
 def filter_hallucinated_skills(posting: JobPosting, raw_skills: list[str]) -> list[str]:
     """Keep a skill only if it (or a known alias) literally occurs in title or description."""
-    text_lower = f"{posting.title} {posting.description}".lower()
+    raw_text = f"{posting.title} {posting.description}"
+    text_lower = raw_text.lower()
     kept: list[str] = []
     for raw in raw_skills:
         canon_key, display = normalize_skill(raw)
@@ -94,7 +193,7 @@ def filter_hallucinated_skills(posting: JobPosting, raw_skills: list[str]) -> li
         candidates = {clean_skill_key(raw).lower(), canon_key}
         if display in _CANONICAL_TO_ALIASES:
             candidates |= _CANONICAL_TO_ALIASES[display]
-        if any(_term_in_text(cand, text_lower) for cand in candidates):
+        if any(_term_in_text(cand, raw_text, text_lower) for cand in candidates):
             kept.append(raw)
     return kept
 
@@ -127,8 +226,6 @@ def aggregate_skills(
             seen_in_posting.add(key)
             posting_ids_by_key[key].append(posting.id)
             if display.lower() == key and clean_skill_key(raw).lower() in _ALIAS_TO_CANONICAL:
-                mapped_display[key] = display
-            elif key in _ALIAS_TO_CANONICAL.values():
                 mapped_display[key] = display
             else:
                 casing_counts[key][clean_skill_key(raw)] += 1
