@@ -28,12 +28,12 @@ Pauses live in dedicated nodes (`ask_clarification`, `review_plan`) via LangGrap
 
 ## 3. Evaluation & Failure Modes
 
-- **Verification Status:** Offline tests pass (`pytest -q`: **78 passed in 49.58s** across schemas, Adzuna, dedupe, salary/FX/skills/outlook, `Send`/interrupts, secret redaction, and `AppTest`). Live Gemini, Adzuna, and Frankfurter FX passed in Phase 9 (`samples/clear_data_analyst_bangalore/`: 58 postings; `samples/ambiguous_engineer_texas/`: 96 postings). **Unverified:** real Chrome browser UI (`T-29` `BLOCKED` on `DevToolsActivePort` `ENOENT`), clean-clone setup (`T-31`), and live 3-pair test (`T-28`).
-- **Known Failure Modes:** (1) **Snippet-only descriptions** (~500 chars from Adzuna) understate skill percentages; (2) **Title-rule relevance** uses token/negative guards rather than semantic matching; (3) **Sparse/predicted salaries** (5% disclosure in Bangalore Data Analyst; predicted pay excluded from disclosed bands); (4) **Unconfirmed pay periods** (`ADZUNA_SALARY_PERIOD=unconfirmed` excludes ambiguous periods); (5) **Demand-only outlook** uses provisional thresholds without candidate supply data.
+- **Verification Status:** Offline suite passes (`pytest -v`: **86 passed in 25.58s**). Live APIs passed (`samples/clear_data_analyst_bangalore/`: **50** relevant, **215** collected, **42** employers; `samples/ambiguous_engineer_texas/`: **103** relevant, **294** collected, **56** employers). Clean-checkout install verified (`requirements.txt`, `-e .`, imports, `18 passed in 23.61s` on `test_schemas.py`; full workflows not re-run). Manual browser checks completed for workflows and JSON/MD downloads (Browser Agent `BLOCKED` on `DevToolsActivePort` `ENOENT`; `T-28` not run).
+- **Known Failure Modes:** (1) **Snippet-only descriptions** (~500 chars from Adzuna) understate skill percentages; (2) **Title-rule relevance** uses token/negative guards rather than semantic matching; (3) **Sparse/predicted salaries** (6% disclosure in Bangalore Data Analyst; predicted pay excluded from disclosed bands); (4) **Unconfirmed pay periods** (`ADZUNA_SALARY_PERIOD=unconfirmed` excludes ambiguous periods); (5) **Demand-only outlook** uses provisional thresholds without candidate supply data.
 
 ## 4. What's Next
 
 1. **Full-text descriptions** from an additional ATS/job-board source to improve skill recall.
 2. **Supply-side signals** (candidate pool/applicant ratios) to calibrate outlook beyond demand-only metrics.
 3. **Persistent checkpointer** (SQLite/PostgreSQL) replacing in-memory `MemorySaver` across restarts.
-4. **Saved preferences & final checks:** Persist user defaults, regenerate `samples/` after `AUD-004`/`AUD-009`/`AUD-011`, and complete Chrome `T-29` and clean-clone `T-31`.
+4. **Saved preferences & deployment:** Persist user defaults via LangGraph `Store` and deploy Streamlit with observability.

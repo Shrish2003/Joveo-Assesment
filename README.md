@@ -289,7 +289,7 @@ flowchart LR
 
 ## 13. Structured Output and Report Generation
 
-- Every LLM node uses `.with_structured_output(schema)` with `.with_retry(stop_after_attempt=2)` and `.with_fallbacks([fallback])` (`integrations/llm.py`).
+- Structured-output LLM nodes (`assess_request`, `plan_search`, `extract_batch`, `write_brief`) use `.with_structured_output(schema)` with `.with_retry(stop_after_attempt=2)` and `.with_fallbacks([fallback])` (`structured()` in `integrations/llm.py`), while `fetch_agent` uses `tool_model()` (`bind_tools` + `ChatGoogleGenerativeAI(max_retries=2)` + `.with_fallbacks(...)`).
 - `build_facts()` builds deterministic `Fact` objects before calling `BriefNarrative`.
 - `verify_narrative_numbers()` validates that every number in LLM-generated `summary` and `insights` matches the deterministic `Fact` numbers; on any mismatch or LLM failure, deterministic templates are used instead.
 - Final outputs conform to `MarketBrief` (`schemas/brief.py`) and render to Markdown (`services/render.py`).
